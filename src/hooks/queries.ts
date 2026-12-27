@@ -29,8 +29,9 @@ export function useGroupRealtime() {
   const qc = useQueryClient();
   useEffect(() => {
     if (!groupId) return;
+    // Nombre único: cerrar un canal toma un momento, y reutilizar el nombre al volver a entrar falla
     const channel = supabase
-      .channel(`group-${groupId}`)
+      .channel(`group-${groupId}-${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'finanzas', table: 'transactions', filter: `group_id=eq.${groupId}` }, () => {
         qc.invalidateQueries({ queryKey: ['transactions', groupId] });
         qc.invalidateQueries({ queryKey: ['weekly', groupId] });

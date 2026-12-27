@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.fin-import]
 verify_jwt = true
+
+[functions.fin-push]
+verify_jwt = true

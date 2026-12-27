@@ -1,11 +1,11 @@
 import { View } from 'react-native';
 import { GroupForm } from '@/components/GroupForm';
-import { Button, Screen, T } from '@/components/ui';
+import { Button, Card, Screen, T } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { spacing } from '@/lib/theme';
 
 export default function Onboarding() {
-  const { profile, signOut } = useSession();
+  const { profile, session, signOut } = useSession();
   return (
     <Screen>
       <View style={{ marginTop: spacing.xl, marginBottom: spacing.xl }}>
@@ -14,6 +14,12 @@ export default function Onboarding() {
           Crea un grupo para tu casa o familia, o únete con el código que te compartieron.
         </T>
       </View>
+      <Card>
+        <T style={{ fontWeight: '700' }}>¿Ya tenías un grupo?</T>
+        <T variant="small" style={{ marginTop: 4 }}>
+          Entraste con {session?.user.email}, y esta cuenta todavía no está en ninguno. Cierra sesión y entra con la cuenta que usaste antes, o pide el código en Más → tu grupo.
+        </T>
+      </Card>
       <GroupForm />
       <Button title="Cerrar sesión" variant="ghost" onPress={signOut} style={{ marginTop: spacing.lg }} />
     </Screen>

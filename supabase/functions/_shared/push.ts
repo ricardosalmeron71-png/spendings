@@ -1,4 +1,5 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { sendToUsers } from './webpush.ts';
 
 type PushMessage = {
   to: string;
@@ -11,7 +12,7 @@ type PushMessage = {
 };
 
 /**
- * Envía las notificaciones pendientes (pushed_at is null) a Expo Push.
+ * Envía las notificaciones pendientes (pushed_at is null) a la app instalada desde la web y a Expo Push (APK).
  * Funciona aunque la app esté cerrada: el sistema operativo las muestra.
  */
 export async function flushPushQueue(db: SupabaseClient<any, any, any>) {
@@ -66,7 +67,17 @@ export async function flushPushQueue(db: SupabaseClient<any, any, any>) {
     });
   }
 
+  let web = 0;
+  try {
+    web = await sendToUsers(db, pending.map((n) => ({
+      user_id: n.user_id,
+      payload: { title: n.title, body: n.body, screen: typeof n.data?.screen === 'string' ? n.data.screen : '/notifications', tag: n.id },
+    })));
+  } catch (e) {
+    console.error('web push', e);
+  }
+
   if (invalid.length) await db.from('push_tokens').delete().in('token', invalid);
   await db.from('notifications').update({ pushed_at: new Date().toISOString() }).in('id', pending.map((n) => n.id));
-  return { sent: messages.length, notifications: pending.length };
+  return { sent: messages.length, web, notifications: pending.length };
 }

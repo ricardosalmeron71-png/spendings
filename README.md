@@ -68,6 +68,7 @@ supabase/
   functions/
     assistant/         Asistente IA (Claude)
     scheduler/         Recordatorios y cola de push
+    fin-push/          Avisos de la app instalada desde el navegador
     fin-import/        Lectura de estados de cuenta (Claude)
     fin-belvo/         Conexión bancaria
 ```

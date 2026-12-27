@@ -60,6 +60,10 @@ Ejecuta también `supabase/migrations/20261101010000_notify_activity.sql` (mismo
 
 Ejecuta `supabase/migrations/20261227000000_import_no_old_alerts.sql`. Evita que importar estados de cuenta antiguos mande alertas de presupuesto de meses que ya pasaron. La importación funciona sin ella; solo importa si ya tienes presupuestos.
 
+## 1d. Cuarta migración: avisos de la app instalada desde el navegador
+
+Ejecuta `supabase/migrations/20261227010000_web_push.sql` y vuelve a desplegar las funciones. Crea dos tablas en `finanzas`: los celulares que activaron avisos y las llaves con que el servidor los firma (se generan solas).
+
 ## 2. Llaves y tokens
 
 Consigue estos valores:
@@ -127,17 +131,17 @@ El APK incluye `expo-updates`. Después de instalarlo **una vez**:
 
 **Cuándo SÍ hay que compilar y reinstalar un APK nuevo:** si se agrega o actualiza una librería nativa, se cambian permisos o plugins, o se sube el número `version` de `app.json`. Una actualización por aire solo llega a los APK con la misma `version`; por eso, si cambian librerías nativas, hay que subir la `version` para que los APK viejos no reciban código que no soportan.
 
-## 6b. Versión web (para iPhone y cualquier navegador, gratis)
+## 6b. App instalable desde el navegador (Android y iPhone, gratis)
 
-Abre la app desde Safari y agrégala a la pantalla de inicio. **Limitaciones:** no tiene los recordatorios del teléfono ni notificaciones del sistema (solo la campana dentro de la app).
+Se instala desde la página, sin APK ni tiendas, y se actualiza sola: `https://ricardosalmeron71-png.github.io/spendings/`
 
-1. Asegúrate de tener el secreto `SUPABASE_ANON_KEY`.
-2. **Actions → Publicar versión web (GitHub Pages) → Run workflow**.
-3. Cuando salga en verde: **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `gh-pages` / `(root)` → Save**.
-4. En 1–2 minutos estará en `https://ricardosalmeron71-png.github.io/spendings/`.
-5. En el iPhone, abre ese enlace en **Safari** → botón Compartir → **Agregar a pantalla de inicio**.
+1. **Android (Chrome):** abre la página y toca **Instalar** en la tarjeta de Inicio (o menú ⋮ → Agregar a la pantalla principal → Instalar).
+2. **iPhone (Safari, iOS 16.4 o más nuevo):** Compartir → **Agregar a inicio**.
+3. Abre la app **desde su ícono**, entra con tu cuenta y toca **Activar avisos**. Para probarlos: Más → Instalar app y avisos → Enviar aviso de prueba.
 
-Si Pages no te deja usarlo con un repositorio privado (el plan gratis de GitHub lo exige público), puedes hacer el repositorio público: no contiene secretos.
+Los avisos los manda el servidor aunque la app esté cerrada (pagos, ingresos de la semana, movimientos del grupo, presupuestos). Necesitan la migración 1d y la función `fin-push`. El recordatorio diario de "¿registraste tus gastos?" solo existe en el APK. Si usas esta versión y el APK en el mismo celular, pueden llegar avisos repetidos: deja solo una.
+
+Para publicar la primera vez: **Actions → Publicar versión web (GitHub Pages) → Run workflow**, y en **Settings → Pages** elige la rama `gh-pages`. Después se publica sola con cada cambio.
 
 ## 7. Push del servidor en Android (opcional, gratis)
 
@@ -200,6 +204,8 @@ Exporta la hoja como CSV y usa **Table Editor → esquema `finanzas` → `transa
 | "Llegaste al límite de preguntas por hoy" | Tope diario del asistente (60 por persona, compartido con la importación). Se cambia con el secreto `FIN_ASSISTANT_DAILY_LIMIT` |
 | Error al subir fotos | No corriste la migración completa (crea los buckets) |
 | El workflow de funciones falla | Revisa `SUPABASE_ACCESS_TOKEN` y `SUPABASE_PROJECT_REF` |
+
+**"Invalid access token" al desplegar funciones:** el secreto `SUPABASE_ACCESS_TOKEN` de GitHub venció o se borró. Crea otro en supabase.com → Account → Access Tokens y reemplázalo en Settings → Secrets → Actions.
 
 ## Deshacer todo (si algún día quieres quitar esta app del proyecto)
 

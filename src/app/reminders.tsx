@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, View } from 'react-native';
 import { Button, Card, Chip, Screen, SwitchRow, T } from '@/components/ui';
+import { InstallCard, PushCard } from '@/components/WebAppCards';
 import { useBills } from '@/hooks/queries';
 import { WEEKDAYS } from '@/lib/dates';
 import { DEFAULT_SETTINGS, getReminderSettings, requestPermission, saveReminderSettings, syncLocalReminders, type ReminderSettings } from '@/lib/notifications';
@@ -12,10 +13,15 @@ export default function Reminders() {
   if (Platform.OS === 'web') {
     return (
       <Screen edges={[]}>
+        <InstallCard />
+        <PushCard />
         <Card>
-          <T style={{ fontWeight: '700' }}>No disponible en la versión web</T>
+          <T style={{ fontWeight: '700' }}>Qué te avisamos</T>
           <T variant="small" style={{ marginTop: 6 }}>
-            Los recordatorios con la app cerrada requieren la app instalada de Android. En la versión web solo verás los avisos dentro de la app (campana de notificaciones).
+            • Pagos por vencer y vencidos, a las 9 de la mañana{'\n'}
+            • Ingresos de la semana sin registrar{'\n'}
+            • Movimientos que agrega alguien más del grupo{'\n'}
+            • Presupuestos por agotarse y resumen del mes
           </T>
         </Card>
       </Screen>

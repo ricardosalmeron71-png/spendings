@@ -1,6 +1,6 @@
 name: Desplegar funciones de Supabase
 
-# Se ejecuta a mano desde la pestaña Actions. Sube las 4 funciones `fin-*` y sus secretos
+# Se ejecuta a mano desde la pestaña Actions. Sube las 5 funciones `fin-*` y sus secretos
 # al proyecto de Supabase. NO modifica la base de datos ni las funciones de otras apps.
 on:
   workflow_dispatch:
@@ -35,6 +35,8 @@ jobs:
         run: supabase functions deploy fin-assistant --remote="$PROJECT_REF" --yes
       - name: Desplegar fin-import
         run: supabase functions deploy fin-import --remote="$PROJECT_REF" --yes
+      - name: Desplegar fin-push
+        run: supabase functions deploy fin-push --remote="$PROJECT_REF" --yes
       - name: Desplegar fin-belvo
         run: supabase functions deploy fin-belvo --remote="$PROJECT_REF" --yes
       - name: Desplegar fin-scheduler (sin JWT; protegida con x-cron-secret)

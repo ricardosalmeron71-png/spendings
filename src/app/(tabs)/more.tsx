@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Platform, Pressable, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { Card, Divider, ListItem, Screen, T } from '@/components/ui';
 import { useNotifications } from '@/hooks/queries';
@@ -30,7 +30,7 @@ export default function More() {
         { icon: 'pricetags', color: c.warning, title: 'Categorías', href: '/categories' },
         { icon: 'card', color: '#2D3436', title: 'Formas de pago', subtitle: 'Tarjetas, nómina, efectivo', href: '/payment-methods' },
         { icon: 'business', color: c.accent, title: 'Conexión bancaria', subtitle: 'Importa movimientos automáticamente', href: '/bank' },
-        { icon: 'alarm', color: c.expense, title: 'Recordatorios', subtitle: 'Avisos con la app cerrada', href: '/reminders' },
+        { icon: 'alarm', color: c.expense, title: Platform.OS === 'web' ? 'Instalar app y avisos' : 'Recordatorios', subtitle: 'Avisos con la app cerrada', href: '/reminders' },
         { icon: 'notifications', color: c.primary, title: `Notificaciones${unread ? ` (${unread})` : ''}`, href: '/notifications' },
       ],
     },

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <!-- App instalable: ícono, nombre y pantalla completa -->
+    <link rel="manifest" href="/spendings/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/spendings/apple-touch-icon.png" />
+    <meta name="theme-color" content="#6C5CE7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="spendings$$" />
+    <script>
+      // Aviso o acceso directo: ?open=/pantalla. Se guarda y se limpia la dirección antes de que arranque la app
+      window.__openScreen = new URLSearchParams(location.search).get('open');
+      if (window.__openScreen) history.replaceState(null, '', location.pathname);
+      // Chrome avisa muy temprano que la app se puede instalar: se guarda para el botón "Instalar"
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__installPrompt = e;
+        window.dispatchEvent(new Event('installable'));
+      });
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/spendings/sw.js', { scope: '/spendings/' }).catch(function () {});
+      }
+    </script>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { supabase, unwrap } from './supabase';
 import type { Group, Profile } from './types';
 
@@ -81,8 +82,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [qc, userId]);
 
   const signOut = useCallback(async () => {
-    const { unregisterPushToken } = await import('./notifications');
-    await unregisterPushToken().catch(() => {});
+    if (Platform.OS === 'web') {
+      const { removeWebPush } = await import('./webApp');
+      await removeWebPush().catch(() => {});
+    } else {
+      const { unregisterPushToken } = await import('./notifications');
+      await unregisterPushToken().catch(() => {});
+    }
     await supabase.auth.signOut();
   }, []);
 

@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { Donut } from '@/components/charts';
 import { TransactionRow } from '@/components/TransactionRow';
 import { Badge, Button, Card, GradientCard, IconCircle, ProgressBar, Screen, SectionHeader, T } from '@/components/ui';
+import { WebAppSetup } from '@/components/WebAppCards';
 import {
   useBills,
   useBudgets,
@@ -22,6 +23,7 @@ import { money, pct } from '@/lib/format';
 import { buildInsights, byCategory, projectMonthEnd, totals } from '@/lib/insights';
 import { useGroup, useSession } from '@/lib/session';
 import { radius, spacing, useColors } from '@/lib/theme';
+import { takePendingScreen } from '@/lib/webApp';
 import type { Bill } from '@/lib/types';
 
 export default function Home() {
@@ -29,6 +31,12 @@ export default function Home() {
   const { profile } = useSession();
   const { group, userId } = useGroup();
   const [month, setMonth] = useState(monthStart(today()));
+
+  // Un aviso o acceso directo de la app web abre Inicio con ?open=/pantalla, para que "Atrás" regrese aquí
+  useEffect(() => {
+    const screen = takePendingScreen();
+    if (screen) setTimeout(() => router.push(screen as never), 300);
+  }, []);
 
   const history = useHistory(6);
   const categories = useCategories();
@@ -99,6 +107,8 @@ export default function Home() {
           <Ionicons name="grid-outline" size={24} color={c.text} />
         </Pressable>
       </View>
+
+      <WebAppSetup />
 
       {/* Balance */}
       <GradientCard>

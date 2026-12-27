@@ -13,6 +13,7 @@ import { SessionProvider, useSession } from '@/lib/session';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { darkColors, lightColors } from '@/lib/theme';
 import '@/lib/webAlert';
+import { onNotificationOpen, refreshWebPush } from '@/lib/webApp';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -22,7 +23,7 @@ const queryClient = new QueryClient({
 
 function useNotificationNavigation() {
   useEffect(() => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === 'web') return onNotificationOpen((screen) => router.push(screen as never));
     const open = (data: Record<string, unknown> | undefined) => {
       const screen = data?.screen;
       if (typeof screen === 'string') setTimeout(() => router.push(screen as never), 300);
@@ -44,7 +45,9 @@ function RootNavigator() {
     ensureChannels().catch(() => {});
   }, []);
   useEffect(() => {
-    if (session?.user.id) registerPushToken(session.user.id).catch(() => {});
+    if (!session?.user.id) return;
+    if (Platform.OS === 'web') refreshWebPush().catch(() => {});
+    else registerPushToken(session.user.id).catch(() => {});
   }, [session?.user.id]);
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync().catch(() => {});
