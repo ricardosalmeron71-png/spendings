@@ -101,7 +101,7 @@ export function MethodPicker({
             onPress={() => onChange(m.id)}
           />
         ))}
-      {onAdd && <Chip label="＋ Nueva tarjeta / cuenta" icon="add" onPress={onAdd} />}
+      {onAdd && <Chip label="Nueva tarjeta / cuenta" icon="add" onPress={onAdd} />}
     </ScrollView>
   );
 }

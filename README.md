@@ -40,6 +40,11 @@ Construida con **Expo (React Native) + Supabase + Claude**.
 - Motor de consejos local: gastos hormiga, categorías disparadas, suscripciones, fines de semana, pagos de la semana, presupuestos en riesgo y movimientos por revisar.
 - **Asistente "Fin"** (Claude): responde con base en los datos reales del grupo, propone presupuestos y da ideas para ahorrar y aumentar ingresos.
 
+**Estados de cuenta**
+- Importa el historial de tus tarjetas y cuentas desde PDF, CSV o capturas de pantalla. Lee cada movimiento, lo cuadra contra los totales del banco, detecta los que ya estaban y deja revisar antes de guardar.
+- El pago de la tarjeta se guarda como traspaso para no contar el gasto dos veces.
+- Métricas de 12 meses y de todo el historial: comercios donde más gastas, cargos que se repiten y comisiones, más un análisis con IA.
+
 **Banco (opcional)**
 - Conexión bancaria experimental con Belvo, solo lectura (su cobertura de bancos de México no está confirmada). Sincroniza cada 6 h; los movimientos llegan auto-categorizados y marcados para revisión.
 
@@ -63,7 +68,8 @@ supabase/
   functions/
     assistant/         Asistente IA (Claude)
     scheduler/         Recordatorios y cola de push
-    belvo/             Conexión bancaria
+    fin-import/        Lectura de estados de cuenta (Claude)
+    fin-belvo/         Conexión bancaria
 ```
 
 La seguridad se aplica en la base de datos con **Row Level Security**: cada persona solo ve los datos de los grupos donde es miembro, y las fotos solo las ven los miembros de su grupo.

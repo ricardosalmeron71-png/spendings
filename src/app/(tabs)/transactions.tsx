@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, SectionList, Share, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -66,7 +66,7 @@ export default function Transactions() {
       [
         t.occurred_on,
         memberById.get(t.user_id)?.profiles.full_name ?? '',
-        t.kind === 'income' ? 'Ingreso' : 'Egreso',
+        t.kind === 'income' ? 'Ingreso' : t.kind === 'transfer' ? 'Traspaso' : 'Egreso',
         `"${(t.description ?? '').replace(/"/g, "'")}"`,
         catById.get(t.category_id ?? '')?.name ?? '',
         t.amount,
@@ -81,7 +81,10 @@ export default function Transactions() {
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T variant="h1">Movimientos</T>
-          <IconButton icon="share-outline" onPress={exportCsv} />
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <IconButton icon="cloud-upload-outline" onPress={() => router.push('/import')} />
+            <IconButton icon="share-outline" onPress={exportCsv} />
+          </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: spacing.sm }}>
           <Pressable hitSlop={12} onPress={() => setMonth(addMonths(month, -1))}>

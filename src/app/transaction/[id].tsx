@@ -41,6 +41,7 @@ export default function TransactionDetail() {
   const member = members.find((m) => m.user_id === t.user_id);
   const method = methods.find((m) => m.id === t.payment_method_id);
   const isIncome = t.kind === 'income';
+  const isTransfer = t.kind === 'transfer';
   const photos = (atts.data ?? []).map((a) => ({ ...a, url: urls.data?.[a.storage_path] }));
   const W = Dimensions.get('window').width;
 
@@ -103,7 +104,7 @@ export default function TransactionDetail() {
       <View style={{ alignItems: 'center', marginBottom: spacing.lg }}>
         <IconCircle icon={cat?.icon ?? (isIncome ? 'arrow-down' : 'pricetag')} color={cat?.color ?? c.primary} size={64} />
         <T variant="h1" color={isIncome ? c.income : c.text} style={{ marginTop: spacing.md }}>
-          {isIncome ? '+' : '-'}
+          {isIncome ? '+' : isTransfer ? '' : '-'}
           {money(t.amount)}
         </T>
         <T variant="h3" style={{ marginTop: 4 }}>{t.description || cat?.name}</T>
@@ -128,7 +129,7 @@ export default function TransactionDetail() {
 
       <Card>
         {[
-          { label: 'Tipo', value: isIncome ? 'Ingreso' : 'Gasto' },
+          { label: 'Tipo', value: isIncome ? 'Ingreso' : isTransfer ? 'Traspaso entre cuentas' : 'Gasto' },
           { label: 'Categoría', value: cat ? `${cat.name} · ${cat.type}` : '—' },
           { label: 'Forma de pago', value: method?.name ?? '—' },
           ...(t.bill_id ? [{ label: 'Pago recurrente', value: 'Sí' }] : []),

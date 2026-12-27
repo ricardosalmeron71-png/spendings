@@ -70,6 +70,39 @@ export function monthlySeries(txns: Transaction[], n = 6, ref = today()) {
   return months;
 }
 
+export interface Merchant {
+  name: string;
+  total: number;
+  count: number;
+  months: number;
+}
+
+/** Gasto agrupado por comercio (descripción), de mayor a menor. */
+export function byMerchant(txns: Transaction[]): Merchant[] {
+  const map = new Map<string, { name: string; total: number; count: number; months: Set<string> }>();
+  for (const t of txns) {
+    const name = t.description.trim();
+    if (t.kind !== 'expense' || !name) continue;
+    const key = name.toLowerCase();
+    const m = map.get(key) ?? { name, total: 0, count: 0, months: new Set<string>() };
+    m.total += Number(t.amount);
+    m.count++;
+    m.months.add(t.occurred_on.slice(0, 7));
+    map.set(key, m);
+  }
+  return [...map.values()].map((m) => ({ ...m, months: m.months.size })).sort((a, b) => b.total - a.total);
+}
+
+/** Lo que cobró el banco: comisiones, intereses, IVA y anualidades. */
+export function bankFees(txns: Transaction[]) {
+  return txns
+    .filter((t) => {
+      const text = `${t.description} ${t.notes ?? ''}`.toLowerCase();
+      return t.kind === 'expense' && /comisi[oó]n|inter[eé]s|anualidad|recargo|\biva\b/.test(text) && !/sin inter[eé]s/.test(text);
+    })
+    .reduce((s, t) => s + Number(t.amount), 0);
+}
+
 /** Gasto diario acumulado del mes vs. ritmo ideal según presupuesto */
 export function dailyCumulative(txns: Transaction[], month: string) {
   const days = daysInMonth(month);

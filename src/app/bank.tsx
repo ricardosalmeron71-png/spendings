@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
@@ -103,6 +104,8 @@ export default function Bank() {
           </View>
         </View>
       </Card>
+
+      <Button title="Importar estados de cuenta (HSBC, Amex…)" icon="cloud-upload" onPress={() => router.push('/import')} style={{ marginBottom: spacing.md }} />
 
       <SectionHeader title="Cuentas conectadas" />
       <Card style={{ paddingVertical: 4 }}>

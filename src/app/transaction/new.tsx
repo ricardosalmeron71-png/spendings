@@ -119,7 +119,7 @@ function TransactionForm({
     }
   }
 
-  const accent = kind === 'income' ? c.income : c.expense;
+  const accent = kind === 'income' ? c.income : kind === 'transfer' ? c.info : c.expense;
   const visibleCats = showAllCats ? kindCats : kindCats.slice(0, 12);
 
   return (
@@ -133,6 +133,7 @@ function TransactionForm({
         options={[
           { value: 'expense', label: 'Gasto', color: c.expense },
           { value: 'income', label: 'Ingreso', color: c.income },
+          { value: 'transfer', label: 'Traspaso', color: c.info },
         ]}
       />
 
@@ -253,7 +254,7 @@ function TransactionForm({
       </ScrollView>
 
       <Button
-        title={editing ? 'Guardar cambios' : kind === 'income' ? 'Registrar ingreso' : 'Registrar gasto'}
+        title={editing ? 'Guardar cambios' : kind === 'income' ? 'Registrar ingreso' : kind === 'transfer' ? 'Registrar traspaso' : 'Registrar gasto'}
         variant={kind === 'income' ? 'success' : 'primary'}
         icon="checkmark"
         onPress={onSave}

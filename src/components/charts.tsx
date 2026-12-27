@@ -146,8 +146,8 @@ export function HBars({ data }: { data: { label: string; value: number; color: s
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <View style={{ gap: 10 }}>
-      {data.map((d) => (
-        <View key={d.label}>
+      {data.map((d, i) => (
+        <View key={`${i}-${d.label}`}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
             <Text style={{ color: c.text, fontWeight: '600' }} numberOfLines={1}>
               {d.label}

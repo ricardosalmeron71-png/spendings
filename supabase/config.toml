@@ -8,3 +8,6 @@ verify_jwt = true
 
 [functions.fin-belvo]
 verify_jwt = true
+
+[functions.fin-import]
+verify_jwt = true

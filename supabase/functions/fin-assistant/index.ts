@@ -27,16 +27,48 @@ Reglas:
 
 type Txn = { kind: string; amount: number; occurred_on: string; description: string; user_id: string; category_id: string | null; payment_method_id: string | null };
 
+/** La API de Supabase entrega máximo 1000 filas por consulta: se leen por páginas. */
+async function fetchTransactions(db: ReturnType<typeof adminClient>, groupId: string, from: string): Promise<Txn[]> {
+  const page = 1000;
+  const all: Txn[] = [];
+  for (let i = 0; i < 10; i++) {
+    const { data, error } = await db.from('transactions')
+      .select('kind, amount, occurred_on, description, user_id, category_id, payment_method_id')
+      .eq('group_id', groupId).gte('occurred_on', from)
+      .order('occurred_on', { ascending: false }).order('id')
+      .range(i * page, (i + 1) * page - 1);
+    if (error) throw error;
+    all.push(...((data ?? []) as Txn[]));
+    if ((data?.length ?? 0) < page) break;
+  }
+  return all;
+}
+
+/** Comercios con cargo en 3 meses distintos o más: suscripciones, servicios y hábitos. */
+function repeatedCharges(txns: Txn[]) {
+  const map = new Map<string, { nombre: string; meses: Set<string>; total: number; veces: number }>();
+  for (const t of txns) {
+    if (t.kind !== 'expense' || !t.description.trim()) continue;
+    const k = t.description.trim().toLowerCase();
+    const e = map.get(k) ?? { nombre: t.description.trim(), meses: new Set<string>(), total: 0, veces: 0 };
+    e.meses.add(t.occurred_on.slice(0, 7));
+    e.total += Number(t.amount);
+    e.veces++;
+    map.set(k, e);
+  }
+  return [...map.values()].filter((e) => e.meses.size >= 3).sort((a, b) => b.total - a.total).slice(0, 25)
+    .map((e) => ({ comercio: e.nombre, meses: e.meses.size, veces: e.veces, promedio_mensual: Math.round(e.total / e.meses.size) }));
+}
+
 async function buildSnapshot(groupId: string, userId: string) {
   const db = adminClient();
   const { data: group } = await db.from('groups').select('name, currency, timezone, income_check_weekday').eq('id', groupId).single();
   const today = localParts(group?.timezone ?? 'America/Mexico_City').date;
   const [y, mo] = today.split('-').map(Number);
-  const from = new Date(Date.UTC(y, mo - 1 - 3, 1)).toISOString().slice(0, 10); // 3 meses atrás + mes actual
+  const from = new Date(Date.UTC(y, mo - 1 - 11, 1)).toISOString().slice(0, 10); // 12 meses, incluido el actual
 
-  const [{ data: txns }, { data: cats }, { data: members }, { data: budgets }, { data: bills }, { data: goals }, { data: methods }] = await Promise.all([
-    db.from('transactions').select('kind, amount, occurred_on, description, user_id, category_id, payment_method_id')
-      .eq('group_id', groupId).gte('occurred_on', from).order('occurred_on', { ascending: false }).limit(3000),
+  const [txns, { data: cats }, { data: members }, { data: budgets }, { data: bills }, { data: goals }, { data: methods }] = await Promise.all([
+    fetchTransactions(db, groupId, from),
     db.from('categories').select('id, name, type, is_essential').eq('group_id', groupId),
     db.from('group_members').select('user_id, role, profiles(full_name)').eq('group_id', groupId),
     db.from('budgets').select('category_id, amount').eq('group_id', groupId),
@@ -51,7 +83,7 @@ async function buildSnapshot(groupId: string, userId: string) {
   const pmName = new Map((methods ?? []).map((p) => [p.id, p.name]));
 
   const byMonth: Record<string, { income: number; expense: number; cats: Record<string, number> }> = {};
-  for (const t of (txns ?? []) as Txn[]) {
+  for (const t of txns) {
     const m = t.occurred_on.slice(0, 7);
     byMonth[m] ??= { income: 0, expense: 0, cats: {} };
     if (t.kind === 'income') byMonth[m].income += Number(t.amount);
@@ -71,10 +103,10 @@ async function buildSnapshot(groupId: string, userId: string) {
 
   const ws = weekStart(today);
   const we = addDays(ws, 6);
-  const weekIncome = new Set((txns ?? []).filter((t) => t.kind === 'income' && t.occurred_on >= ws && t.occurred_on <= we).map((t) => t.user_id));
+  const weekIncome = new Set(txns.filter((t) => t.kind === 'income' && t.occurred_on >= ws && t.occurred_on <= we).map((t) => t.user_id));
 
-  const recent = ((txns ?? []) as Txn[]).slice(0, 40).map((t) =>
-    `${t.occurred_on} | ${t.kind === 'income' ? '+' : '-'}$${Number(t.amount)} | ${t.description} | ${catName.get(t.category_id ?? '') ?? ''} | ${memberName.get(t.user_id)} | ${pmName.get(t.payment_method_id ?? '') ?? ''}`);
+  const recent = txns.slice(0, 40).map((t) =>
+    `${t.occurred_on} | ${t.kind === 'income' ? '+' : t.kind === 'transfer' ? 'traspaso ' : '-'}$${Number(t.amount)} | ${t.description} | ${catName.get(t.category_id ?? '') ?? ''} | ${memberName.get(t.user_id)} | ${pmName.get(t.payment_method_id ?? '') ?? ''}`);
 
   return {
     fecha_hoy: today,
@@ -85,6 +117,7 @@ async function buildSnapshot(groupId: string, userId: string) {
       registro_ingresos_esta_semana: weekIncome.has(m.user_id) ? 'sí' : 'pendiente',
     })),
     meses: months,
+    cargos_que_se_repiten_ultimos_12_meses: repeatedCharges(txns),
     presupuestos: (budgets ?? []).map((b) => ({ categoria: b.category_id ? catName.get(b.category_id) : 'TOTAL', monto: b.amount })),
     pagos_proximos: (bills ?? []).map((b) => ({ nombre: b.name, monto: b.amount, abonado: b.period_paid, vence: b.next_due_date, frecuencia: b.frequency })),
     metas_ahorro: goals ?? [],
@@ -102,9 +135,9 @@ Deno.serve(async (req) => {
     if (message.length > 4000) throw new HttpError(400, 'Mensaje demasiado largo');
     await requireMember(client, group_id);
 
-    // Tope diario por persona para controlar el costo de la IA
+    // Tope diario por persona, compartido con la importación de estados de cuenta
     const db = adminClient();
-    const limit = Number(Deno.env.get('FIN_ASSISTANT_DAILY_LIMIT') ?? 30);
+    const limit = Number(Deno.env.get('FIN_ASSISTANT_DAILY_LIMIT') ?? 60);
     const { data: allowed } = await db.rpc('use_assistant_quota', { p_user: user.id, p_limit: limit });
     if (!allowed) throw new HttpError(429, `Llegaste al límite de ${limit} preguntas por hoy. Mañana se reinicia.`);
 

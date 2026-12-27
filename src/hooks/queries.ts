@@ -19,6 +19,7 @@ import type {
 } from '@/lib/types';
 
 const TXN_SELECT = '*, transaction_attachments(count)';
+const PAGE = 1000;
 
 // ---------------------------------------------------------------------------
 // Realtime: cualquier cambio de otro miembro refresca la app al instante
@@ -97,18 +98,26 @@ export function useTransactions(range: { from: string; to: string }) {
   return useQuery({
     queryKey: ['transactions', groupId, range.from, range.to],
     enabled: !!groupId,
-    queryFn: async () =>
-      unwrap(
-        await supabase
-          .from('transactions')
-          .select(TXN_SELECT)
-          .eq('group_id', groupId)
-          .gte('occurred_on', range.from)
-          .lte('occurred_on', range.to)
-          .order('occurred_on', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(5000),
-      ) as Transaction[],
+    queryFn: async () => {
+      // La API de Supabase entrega máximo 1000 filas por consulta: se lee por páginas
+      const all: Transaction[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const page = unwrap(
+          await supabase
+            .from('transactions')
+            .select(TXN_SELECT)
+            .eq('group_id', groupId)
+            .gte('occurred_on', range.from)
+            .lte('occurred_on', range.to)
+            .order('occurred_on', { ascending: false })
+            .order('created_at', { ascending: false })
+            .order('id')
+            .range(from, from + PAGE - 1),
+        ) as Transaction[];
+        all.push(...page);
+        if (page.length < PAGE) return all;
+      }
+    },
   });
 }
 

@@ -89,6 +89,7 @@ function RootNavigator() {
           <Stack.Screen name="profile" options={{ title: 'Perfil y avatar' }} />
           <Stack.Screen name="notifications" options={{ title: 'Notificaciones' }} />
           <Stack.Screen name="reminders" options={{ title: 'Recordatorios' }} />
+          <Stack.Screen name="import" options={{ title: 'Importar estados de cuenta' }} />
           <Stack.Screen name="bank" options={{ title: 'Conexión bancaria' }} />
           <Stack.Screen name="join" options={{ presentation: 'modal', title: 'Unirse / crear grupo' }} />
         </Stack.Protected>

@@ -22,7 +22,7 @@ export async function pickImages(source: 'library' | 'camera'): Promise<PickedIm
 }
 
 /** Comprime a máx. 1600px JPEG para ahorrar datos y almacenamiento. */
-async function compress(uri: string) {
+export async function compressImage(uri: string) {
   const out = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 1600 } }], {
     compress: 0.7,
     format: ImageManipulator.SaveFormat.JPEG,
@@ -47,7 +47,7 @@ async function uploadFile(bucket: string, path: string, uri: string) {
 /** Sube evidencias de un movimiento: evidence/{group}/{txn}/{uuid}.jpg */
 export async function uploadEvidence(groupId: string, transactionId: string, images: PickedImage[]) {
   for (const img of images) {
-    const c = await compress(img.uri);
+    const c = await compressImage(img.uri);
     const path = `${groupId}/${transactionId}/${uuid()}.jpg`;
     await uploadFile('fin_evidence', path, c.uri);
     const { error } = await supabase.from('transaction_attachments').insert({

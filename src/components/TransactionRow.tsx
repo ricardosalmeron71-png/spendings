@@ -23,8 +23,9 @@ export function TransactionRow({
 }) {
   const c = useColors();
   const isIncome = t.kind === 'income';
+  const isTransfer = t.kind === 'transfer';
   const attachments = t.transaction_attachments?.[0]?.count ?? 0;
-  const sub = [category?.name ?? (isIncome ? 'Ingreso' : 'Sin categoría'), method?.name, showDate ? prettyDate(t.occurred_on) : null]
+  const sub = [category?.name ?? (isIncome ? 'Ingreso' : isTransfer ? 'Traspaso' : 'Sin categoría'), method?.name, showDate ? prettyDate(t.occurred_on) : null]
     .filter(Boolean)
     .join(' · ');
   return (
@@ -33,7 +34,7 @@ export function TransactionRow({
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}
     >
       <View>
-        <IconCircle icon={category?.icon ?? (isIncome ? 'arrow-down' : 'pricetag')} color={category?.color ?? (isIncome ? c.income : c.textMuted)} size={44} />
+        <IconCircle icon={category?.icon ?? (isIncome ? 'arrow-down' : isTransfer ? 'swap-horizontal' : 'pricetag')} color={category?.color ?? (isIncome ? c.income : c.textMuted)} size={44} />
         {member && (
           <View style={{ position: 'absolute', right: -4, bottom: -4 }}>
             <Avatar user={member.profiles} size={20} ring={c.card} />
@@ -50,8 +51,8 @@ export function TransactionRow({
         </View>
         <T variant="small" numberOfLines={1}>{sub}</T>
       </View>
-      <T variant="money" color={isIncome ? c.income : c.text}>
-        {isIncome ? '+' : '-'}
+      <T variant="money" color={isIncome ? c.income : isTransfer ? c.textMuted : c.text}>
+        {isIncome ? '+' : isTransfer ? '' : '-'}
         {money(t.amount)}
       </T>
     </Pressable>

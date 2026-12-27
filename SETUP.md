@@ -56,6 +56,10 @@ En **Authentication → URL Configuration → Redirect URLs** agrega `finanzas:/
 
 Ejecuta también `supabase/migrations/20261101010000_notify_activity.sql` (mismo procedimiento: *Raw* → copiar → SQL Editor → Run). Con ella, cada gasto o ingreso que registre otra persona del grupo te llega como notificación; cada quien puede apagarlo en **Más → Mi grupo → "Avisarme de movimientos de otros"**.
 
+## 1c. Tercera migración: importar meses viejos sin alertas
+
+Ejecuta `supabase/migrations/20261227000000_import_no_old_alerts.sql`. Evita que importar estados de cuenta antiguos mande alertas de presupuesto de meses que ya pasaron. La importación funciona sin ella; solo importa si ya tienes presupuestos.
+
 ## 2. Llaves y tokens
 
 Consigue estos valores:
@@ -162,6 +166,14 @@ Sin esto, siguen funcionando los recordatorios locales; esto añade los avisos d
 
 La conexión solo funciona en la app Android instalada, no en la web ni en Expo Go.
 
+## 8b. Importar estados de cuenta
+
+En **Más → Importar estados de cuenta**. Necesita la función `fin-import` (la sube el flujo "Desplegar funciones de Supabase").
+- **Archivos:** PDF, CSV o imágenes, hasta 6 MB. Excel no: guárdalo como CSV. Los PDF con contraseña hay que guardarlos sin ella.
+- **App Android:** elegir PDF requiere un APK compilado después del 27 de diciembre de 2026. En la web funciona siempre.
+- **Modelos:** lectura normal con `claude-haiku-5-5` (`FIN_IMPORT_MODEL`) y "Leer con más precisión" con `claude-opus-5-6` (`FIN_IMPORT_PRECISE_MODEL`).
+- **Tope diario por persona:** `FIN_IMPORT_DAILY_LIMIT` (40), en la misma cuenta que el asistente (`FIN_ASSISTANT_DAILY_LIMIT`, 60).
+
 ## 9. Primer uso
 
 1. Abre la app → crea cuenta (o entra con la de inglés) → **Crear grupo** (se cargan las categorías de tu hoja).
@@ -185,7 +197,7 @@ Exporta la hoja como CSV y usa **Table Editor → esquema `finanzas` → `transa
 | No llegan push del servidor | Falta el paso 7, o el cron (paso 5) |
 | No llegan avisos del jueves | No corriste `cron.sql`, `FIN_CRON_SECRET` no coincide, o el miembro está "exento" |
 | El asistente dice "Falta configurar FIN_ANTHROPIC_API_KEY" | Re-ejecuta "Desplegar funciones" con el secreto cargado |
-| "Llegaste al límite de preguntas por hoy" | Tope diario del asistente (30 por persona). Se cambia con el secreto `FIN_ASSISTANT_DAILY_LIMIT` |
+| "Llegaste al límite de preguntas por hoy" | Tope diario del asistente (60 por persona, compartido con la importación). Se cambia con el secreto `FIN_ASSISTANT_DAILY_LIMIT` |
 | Error al subir fotos | No corriste la migración completa (crea los buckets) |
 | El workflow de funciones falla | Revisa `SUPABASE_ACCESS_TOKEN` y `SUPABASE_PROJECT_REF` |
 
