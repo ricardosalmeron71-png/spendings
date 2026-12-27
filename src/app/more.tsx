@@ -44,7 +44,7 @@ export default function More() {
   ];
 
   return (
-    <Screen>
+    <Screen edges={[]}>
       <Pressable onPress={() => router.push('/profile')}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
           <Avatar user={profile} size={64} />

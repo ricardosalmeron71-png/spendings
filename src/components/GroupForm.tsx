@@ -70,7 +70,7 @@ export function GroupForm({ onDone }: { onDone?: () => void }) {
             maxLength={6}
             style={{ fontSize: 24, letterSpacing: 6, textAlign: 'center', fontWeight: '800' }}
           />
-          <T variant="small">Pídele el código a quien administra el grupo (Más → Mi grupo).</T>
+          <T variant="small">Pídele el código a quien administra el grupo (Inicio → toca el nombre del grupo, arriba).</T>
         </Card>
       )}
       <Button title={mode === 'create' ? 'Crear y continuar' : 'Unirme'} onPress={submit} loading={busy} disabled={mode === 'join' && code.length < 6} />

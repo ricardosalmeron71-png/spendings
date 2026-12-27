@@ -137,7 +137,7 @@ Se instala desde la página, sin APK ni tiendas, y se actualiza sola: `https://r
 
 1. **Android (Chrome):** abre la página y toca **Instalar** en la tarjeta de Inicio (o menú ⋮ → Agregar a la pantalla principal → Instalar).
 2. **iPhone (Safari, iOS 16.4 o más nuevo):** Compartir → **Agregar a inicio**.
-3. Abre la app **desde su ícono**, entra con tu cuenta y toca **Activar avisos**. Para probarlos: Más → Instalar app y avisos → Enviar aviso de prueba.
+3. Abre la app **desde su ícono**, entra con tu cuenta y toca **Activar avisos**. Para probarlos: Inicio → Todo el menú → Instalar app y avisos → Enviar aviso de prueba.
 
 Los avisos los manda el servidor aunque la app esté cerrada (pagos, ingresos de la semana, movimientos del grupo, presupuestos). Necesitan la migración 1d y la función `fin-push`. El recordatorio diario de "¿registraste tus gastos?" solo existe en el APK. Si usas esta versión y el APK en el mismo celular, pueden llegar avisos repetidos: deja solo una.
 
@@ -172,7 +172,7 @@ La conexión solo funciona en la app Android instalada, no en la web ni en Expo 
 
 ## 8b. Importar estados de cuenta
 
-En **Más → Importar estados de cuenta**. Necesita la función `fin-import` (la sube el flujo "Desplegar funciones de Supabase").
+En **Inicio → Subir estado de cuenta**. Necesita la función `fin-import` (la sube el flujo "Desplegar funciones de Supabase").
 - **Archivos:** PDF, CSV o imágenes, hasta 6 MB. Excel no: guárdalo como CSV. Los PDF con contraseña hay que guardarlos sin ella.
 - **App Android:** elegir PDF requiere un APK compilado después del 27 de diciembre de 2026. En la web funciona siempre.
 - **Modelos:** lectura normal con `claude-haiku-5-5` (`FIN_IMPORT_MODEL`) y "Leer con más precisión" con `claude-opus-5-6` (`FIN_IMPORT_PRECISE_MODEL`).

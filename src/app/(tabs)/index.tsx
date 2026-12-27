@@ -26,6 +26,13 @@ import { radius, spacing, useColors } from '@/lib/theme';
 import { takePendingScreen } from '@/lib/webApp';
 import type { Bill } from '@/lib/types';
 
+const SHORTCUTS = [
+  { label: 'Subir estado de cuenta', icon: 'cloud-upload', color: '#00C2A8', href: '/import' },
+  { label: 'Próximos pagos', icon: 'calendar', color: '#2E90FA', href: '/bills' },
+  { label: 'Ver métricas', icon: 'stats-chart', color: '#6C5CE7', href: '/metrics' },
+  { label: 'Todo el menú', icon: 'grid', color: '#FFA928', href: '/more' },
+] as const;
+
 export default function Home() {
   const c = useColors();
   const { profile } = useSession();
@@ -109,6 +116,32 @@ export default function Home() {
       </View>
 
       <WebAppSetup />
+
+      {/* Accesos con nombre: antes solo se llegaba por el ícono de cuadritos */}
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+        {SHORTCUTS.map((s) => (
+          <Pressable
+            key={s.href}
+            accessibilityRole="button"
+            onPress={() => router.push(s.href)}
+            style={({ pressed }) => ({
+              flex: 1,
+              alignItems: 'center',
+              gap: 6,
+              paddingVertical: spacing.md,
+              paddingHorizontal: 2,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              borderColor: c.border,
+              backgroundColor: c.card,
+              opacity: pressed ? 0.8 : 1,
+            })}
+          >
+            <IconCircle icon={s.icon} color={s.color} size={36} />
+            <T variant="small" center style={{ color: c.text, fontWeight: '600', fontSize: 12 }}>{s.label}</T>
+          </Pressable>
+        ))}
+      </View>
 
       {/* Balance */}
       <GradientCard>

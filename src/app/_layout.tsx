@@ -78,6 +78,7 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={authed && hasGroup}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="more" options={{ title: 'Menú' }} />
           <Stack.Screen name="transaction/new" options={{ presentation: 'modal', title: 'Nuevo movimiento' }} />
           <Stack.Screen name="transaction/[id]" options={{ title: 'Detalle' }} />
           <Stack.Screen name="bills/index" options={{ title: 'Pagos recurrentes' }} />

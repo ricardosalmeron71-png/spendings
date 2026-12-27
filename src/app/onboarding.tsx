@@ -17,7 +17,7 @@ export default function Onboarding() {
       <Card>
         <T style={{ fontWeight: '700' }}>¿Ya tenías un grupo?</T>
         <T variant="small" style={{ marginTop: 4 }}>
-          Entraste con {session?.user.email}, y esta cuenta todavía no está en ninguno. Cierra sesión y entra con la cuenta que usaste antes, o pide el código en Más → tu grupo.
+          Entraste con {session?.user.email}, y esta cuenta todavía no está en ninguno. Cierra sesión y entra con la cuenta que usaste antes, o pide el código a alguien del grupo: lo ve al tocar el nombre del grupo en Inicio.
         </T>
       </Card>
       <GroupForm />

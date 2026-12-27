@@ -80,10 +80,6 @@ export default function TabsLayout() {
         name="assistant"
         options={{ title: 'Asistente', tabBarIcon: ({ color, size }) => <Ionicons name="sparkles" size={size} color={color as string} /> }}
       />
-      <Tabs.Screen
-        name="more"
-        options={{ href: null }}
-      />
     </Tabs>
   );
 }
