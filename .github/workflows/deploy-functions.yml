@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0 # fija: la herramienta cambia sus opciones entre versiones
       - name: Guardar secretos (con prefijo FIN_)
         env:
           FIN_ANTHROPIC_API_KEY: ${{ secrets.FIN_ANTHROPIC_API_KEY }}
@@ -30,12 +30,12 @@ jobs:
           if [ -n "$BELVO_SECRET_ID" ] && [ -n "$BELVO_SECRET_PASSWORD" ]; then
             args+=("BELVO_SECRET_ID=$BELVO_SECRET_ID" "BELVO_SECRET_PASSWORD=$BELVO_SECRET_PASSWORD" "BELVO_ENV=${BELVO_ENV:-sandbox}")
           fi
-          supabase secrets set --project-ref "$PROJECT_REF" "${args[@]}"
+          supabase secrets set --remote="$PROJECT_REF" --yes "${args[@]}"
       - name: Desplegar fin-assistant
-        run: supabase functions deploy fin-assistant --project-ref "$PROJECT_REF"
+        run: supabase functions deploy fin-assistant --remote="$PROJECT_REF" --yes
       - name: Desplegar fin-import
-        run: supabase functions deploy fin-import --project-ref "$PROJECT_REF"
+        run: supabase functions deploy fin-import --remote="$PROJECT_REF" --yes
       - name: Desplegar fin-belvo
-        run: supabase functions deploy fin-belvo --project-ref "$PROJECT_REF"
+        run: supabase functions deploy fin-belvo --remote="$PROJECT_REF" --yes
       - name: Desplegar fin-scheduler (sin JWT; protegida con x-cron-secret)
-        run: supabase functions deploy fin-scheduler --no-verify-jwt --project-ref "$PROJECT_REF"
+        run: supabase functions deploy fin-scheduler --no-verify-jwt --remote="$PROJECT_REF" --yes
