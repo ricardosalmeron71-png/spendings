@@ -96,9 +96,9 @@ export default function Bank() {
         <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
           <IconCircle icon="shield-checkmark" color={c.income} size={44} />
           <View style={{ flex: 1 }}>
-            <T style={{ fontWeight: '700' }}>Conexión segura con Belvo</T>
+            <T style={{ fontWeight: '700' }}>Conexión bancaria (experimental)</T>
             <T variant="small">
-              Open finance regulado en México (BBVA, Banorte, Santander, HSBC, Banamex, Amex y más). Solo lectura: nadie puede mover tu dinero. Tus claves nunca pasan por esta app.
+              Usa Belvo, en modo solo lectura: nadie puede mover tu dinero y tus claves nunca pasan por esta app. Aviso: su documentación pública no lista bancos de México, así que HSBC y American Express no están confirmados. Si tu banco no aparece en la lista, no se podrá conectar.
             </T>
           </View>
         </View>

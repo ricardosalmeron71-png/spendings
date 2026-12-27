@@ -147,6 +147,8 @@ Sin esto, siguen funcionando los recordatorios locales; esto añade los avisos d
 
 ## 8. Conexión bancaria (opcional, Belvo)
 
+⚠️ **Cobertura no confirmada:** la documentación pública de Belvo no lista bancos de México (solo Brasil, y empleo/fiscal en México), así que **HSBC y American Express México no están confirmados**. Antes de invertir tiempo aquí, pregunta a Belvo (soporte) si cubren tus bancos.
+
 **Sandbox (gratis, solo para probar):** usa bancos de mentira que da Belvo. Para conectar **tus bancos reales** Belvo exige pasar a producción, que requiere contrato con ellos; pregunta precio y requisitos en belvo.com antes de contar con esto.
 
 1. Crea cuenta en Belvo y, en su panel, genera llaves **sandbox** (Developers → API keys): un `id` y un `password` (Secret ID y Secret Password).

@@ -1,8 +1,9 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 /**
- * Integración opcional con Belvo (open finance en México: BBVA, Banorte, HSBC,
- * Santander, Banamex, Amex, etc.).
+ * Integración opcional y EXPERIMENTAL con Belvo. Ojo: su documentación pública no lista
+ * bancos de México (solo Brasil, y empleo/fiscal en México); la cobertura de cada banco
+ * debe confirmarse con Belvo antes de depender de ella.
  * Variables: BELVO_SECRET_ID, BELVO_SECRET_PASSWORD, BELVO_ENV (sandbox | production)
  */
 export function belvoBase() {

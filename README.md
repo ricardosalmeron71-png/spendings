@@ -41,7 +41,7 @@ Construida con **Expo (React Native) + Supabase + Claude**.
 - **Asistente "Fin"** (Claude): responde con base en los datos reales del grupo, propone presupuestos y da ideas para ahorrar y aumentar ingresos.
 
 **Banco (opcional)**
-- Conexión con Belvo (open finance en México), solo lectura. Sincroniza cada 6 h; los movimientos llegan auto-categorizados y marcados para revisión.
+- Conexión bancaria experimental con Belvo, solo lectura (su cobertura de bancos de México no está confirmada). Sincroniza cada 6 h; los movimientos llegan auto-categorizados y marcados para revisión.
 
 ## Arquitectura
 
