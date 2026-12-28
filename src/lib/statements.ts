@@ -33,10 +33,10 @@ async function readBase64(uri: string) {
   return toBase64(await (await fetch(uri)).arrayBuffer());
 }
 
-export async function pickStatementFiles(): Promise<PickedFile[]> {
+export async function pickStatementFiles(multiple = true): Promise<PickedFile[]> {
   const DocumentPicker = await import('expo-document-picker');
   // Algunos bancos y gestores reportan el CSV con tipos distintos, por eso no se filtra: el servidor revisa el contenido.
-  const res = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true, base64: false });
+  const res = await DocumentPicker.getDocumentAsync({ multiple, copyToCacheDirectory: true, base64: false });
   if (res.canceled) return [];
   const out: PickedFile[] = [];
   for (const a of res.assets) {

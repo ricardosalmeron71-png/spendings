@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Line, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { compactMoney } from '@/lib/format';
@@ -159,6 +160,75 @@ export function HBars({ data }: { data: { label: string; value: number; color: s
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Cómo baja una deuda mes a mes: con el plan (línea llena) y como va hoy (punteada). Al tocar se lee cada mes. */
+export function DebtLines({
+  base,
+  plan,
+  labelOf,
+  width,
+  height = 170,
+}: {
+  base: number[];
+  plan: number[] | null;
+  labelOf: (month: number) => string;
+  width: number;
+  height?: number;
+}) {
+  const c = useColors();
+  const [at, setAt] = useState<number | null>(null);
+  const months = Math.max(base.length, plan?.length ?? 0) - 1;
+  const max = Math.max(1, base[0] ?? 0, plan?.[0] ?? 0);
+  const top = 8;
+  const bottom = height - 20;
+  const x = (i: number) => (i / Math.max(1, months)) * width;
+  const y = (v: number) => bottom - (v / max) * (bottom - top);
+  const line = (vals: number[]) => vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const pick = (px: number) => setAt(Math.max(0, Math.min(months, Math.round((px / Math.max(1, width)) * months))));
+  const main = plan ?? base;
+  const i = at ?? 0;
+  return (
+    <View>
+      <Text style={{ color: c.text, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], marginBottom: 6 }}>
+        {labelOf(i)}: debes {compactMoney(main[i] ?? 0)}
+        {plan ? ` · sin plan ${compactMoney(base[i] ?? 0)}` : ''}
+      </Text>
+      <View
+        style={{ width, height, cursor: 'pointer' }}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
+        onResponderMove={(e) => pick(e.nativeEvent.locationX)}
+        onPointerMove={(e) => pick(e.nativeEvent.offsetX)}
+      >
+        <Svg width={width} height={height} pointerEvents="none">
+          {[0, 0.5, 1].map((f) => (
+            <Line key={f} x1={0} x2={width} y1={y(max * f)} y2={y(max * f)} stroke={c.border} strokeWidth={1} />
+          ))}
+          {plan ? <Path d={line(base)} stroke={c.textMuted} strokeWidth={2} strokeDasharray="5 4" fill="none" /> : null}
+          <Path d={line(main)} stroke={c.primary} strokeWidth={2.5} fill="none" strokeLinejoin="round" />
+          <Line x1={x(i)} x2={x(i)} y1={top} y2={bottom} stroke={c.textMuted} strokeOpacity={0.5} strokeWidth={1} />
+          <Circle cx={x(i)} cy={y(main[i] ?? 0)} r={5} fill={c.primary} stroke={c.card} strokeWidth={2} />
+          <SvgText x={width} y={y(max) + 14} fontSize={11} fill={c.textMuted} textAnchor="end">{compactMoney(max)}</SvgText>
+          <SvgText x={0} y={height - 4} fontSize={11} fill={c.textMuted}>{labelOf(0)}</SvgText>
+          <SvgText x={width} y={height - 4} fontSize={11} fill={c.textMuted} textAnchor="end">{labelOf(months)}</SvgText>
+        </Svg>
+      </View>
+      {plan ? (
+        <View style={{ flexDirection: 'row', gap: 16, marginTop: 8, flexWrap: 'wrap' }}>
+          {[
+            { label: `Con el plan: ${labelOf(plan.length - 1)}`, color: c.primary, style: 'solid' as const },
+            { label: `Como vas: ${labelOf(base.length - 1)}`, color: c.textMuted, style: 'dashed' as const },
+          ].map((l) => (
+            <View key={l.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 18, borderTopWidth: 2.5, borderColor: l.color, borderStyle: l.style }} />
+              <Text style={{ color: c.text, fontSize: 12 }}>{l.label}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

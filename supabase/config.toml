@@ -17,3 +17,6 @@ verify_jwt = true
 
 [functions.fin-categorize]
 verify_jwt = true
+
+[functions.fin-loan]
+verify_jwt = true

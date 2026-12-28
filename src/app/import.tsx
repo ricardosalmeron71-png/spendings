@@ -138,6 +138,24 @@ export default function ImportStatements() {
         )}
       </Card>
 
+      <Card onPress={() => router.push('/loans/edit')} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <IconCircle icon="trending-down" color={c.expense} size={38} />
+        <View style={{ flex: 1 }}>
+          <T style={{ fontWeight: '700' }}>¿Es de tu hipoteca o de tu auto?</T>
+          <T variant="small">Súbelo aquí para ver la tabla de amortización y un plan para pagar antes.</T>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+      </Card>
+
+      <Card onPress={() => router.push('/sat')} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <IconCircle icon="receipt" color={c.income} size={38} />
+        <View style={{ flex: 1 }}>
+          <T style={{ fontWeight: '700' }}>¿Son facturas del SAT?</T>
+          <T variant="small">Agrégalas aquí para calcular tu ISR y tu devolución.</T>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+      </Card>
+
       {savedCount !== null && (
         <>
           <Card style={{ borderColor: c.income, borderWidth: 1 }}>

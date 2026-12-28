@@ -138,6 +138,35 @@ export interface SavingsGoal {
   completed: boolean;
 }
 
+export type LoanKind = 'mortgage' | 'auto' | 'personal' | 'other';
+
+export interface Loan {
+  id: string;
+  group_id: string;
+  name: string;
+  kind: LoanKind;
+  institution: string | null;
+  last4: string | null;
+  balance: number;
+  balance_date: string;
+  annual_rate: number;
+  interest_tax: number;
+  payment: number;
+  fees: number;
+  next_due_date: string;
+  original_amount: number | null;
+  remaining_payments: number | null;
+  bill_id: string | null;
+}
+
+export interface LoanPlan {
+  group_id: string;
+  strategy: 'avalanche' | 'snowball';
+  extra_monthly: number;
+  extra_yearly: number;
+  yearly_month: number;
+}
+
 export interface AppNotification {
   id: string;
   type: string;

@@ -30,6 +30,8 @@ import type { Bill } from '@/lib/types';
 const SHORTCUTS = [
   { label: 'Subir estado de cuenta', icon: 'cloud-upload', color: '#00C2A8', href: '/import' },
   { label: 'Próximos pagos', icon: 'calendar', color: '#2E90FA', href: '/bills' },
+  { label: 'Mis créditos', icon: 'trending-down', color: '#F0506E', href: '/loans' },
+  { label: 'Mi SAT', icon: 'receipt', color: '#12A150', href: '/sat' },
   { label: 'Ver métricas', icon: 'stats-chart', color: '#6C5CE7', href: '/metrics' },
   { label: 'Todo el menú', icon: 'grid', color: '#FFA928', href: '/more' },
 ] as const;
@@ -119,14 +121,15 @@ export default function Home() {
       <WebAppSetup />
 
       {/* Accesos con nombre: antes solo se llegaba por el ícono de cuadritos */}
-      <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md }}>
         {SHORTCUTS.map((s) => (
           <Pressable
             key={s.href}
             accessibilityRole="button"
             onPress={() => router.push(s.href)}
             style={({ pressed }) => ({
-              flex: 1,
+              flexGrow: 1,
+              flexBasis: '30%', // tres por renglón
               alignItems: 'center',
               gap: 6,
               paddingVertical: spacing.md,

@@ -16,6 +16,8 @@ Tu trabajo:
 - Ayudar a controlar gastos, entender en qué se va el dinero y detectar fugas (suscripciones, gastos hormiga, comisiones, intereses de tarjetas).
 - Dar consejos concretos para optimizar ingresos y ahorrar: regla 50/30/20, fondo de emergencia (3–6 meses de gastos esenciales), pagar tarjetas antes de la fecha límite para no generar intereses, aprovechar meses sin intereses sólo si ya está presupuestado, Afore/aportaciones voluntarias, CETES/instrumentos de bajo riesgo como opción general.
 - Recordar pagos próximos y registros pendientes del grupo.
+- Orientar para pagar antes los créditos: abonos a capital reduciendo plazo, primero el de mayor tasa. La tabla de amortización exacta y las simulaciones están en Menú → Créditos; no calcules ahorros de intereses al centavo, manda ahí.
+- Para facturas del SAT, ISR anual y saldo a favor, manda a Menú → SAT y devolución: ahí se calcula. Esos datos son privados y tú no los recibes.
 - Proponer presupuestos por categoría basados en el historial real.
 
 Reglas:
@@ -67,7 +69,7 @@ async function buildSnapshot(groupId: string, userId: string) {
   const [y, mo] = today.split('-').map(Number);
   const from = new Date(Date.UTC(y, mo - 1 - 11, 1)).toISOString().slice(0, 10); // 12 meses, incluido el actual
 
-  const [txns, { data: cats }, { data: members }, { data: budgets }, { data: bills }, { data: goals }, { data: methods }] = await Promise.all([
+  const [txns, { data: cats }, { data: members }, { data: budgets }, { data: bills }, { data: goals }, { data: methods }, { data: loans }, { data: loanPlan }] = await Promise.all([
     fetchTransactions(db, groupId, from),
     db.from('categories').select('id, name, type, is_essential').eq('group_id', groupId),
     db.from('group_members').select('user_id, role, profiles(full_name)').eq('group_id', groupId),
@@ -75,6 +77,8 @@ async function buildSnapshot(groupId: string, userId: string) {
     db.from('bills').select('name, amount, period_paid, next_due_date, frequency').eq('group_id', groupId).eq('active', true).order('next_due_date').limit(30),
     db.from('savings_goals').select('name, target_amount, current_amount, target_date').eq('group_id', groupId),
     db.from('payment_methods').select('id, name, kind, credit_limit, cut_day, due_day').eq('group_id', groupId),
+    db.from('loans').select('name, kind, balance, balance_date, annual_rate, payment, fees, remaining_payments').eq('group_id', groupId),
+    db.from('loan_plans').select('strategy, extra_monthly, extra_yearly').eq('group_id', groupId).maybeSingle(),
   ]);
 
   const catName = new Map((cats ?? []).map((c) => [c.id, c.name]));
@@ -120,6 +124,8 @@ async function buildSnapshot(groupId: string, userId: string) {
     cargos_que_se_repiten_ultimos_12_meses: repeatedCharges(txns),
     presupuestos: (budgets ?? []).map((b) => ({ categoria: b.category_id ? catName.get(b.category_id) : 'TOTAL', monto: b.amount })),
     pagos_proximos: (bills ?? []).map((b) => ({ nombre: b.name, monto: b.amount, abonado: b.period_paid, vence: b.next_due_date, frecuencia: b.frequency })),
+    creditos: (loans ?? []).map((l) => ({ nombre: l.name, tipo: l.kind, saldo: l.balance, al_dia: l.balance_date, tasa_anual: l.annual_rate, mensualidad: l.payment, seguros_incluidos: l.fees, pagos_restantes_segun_banco: l.remaining_payments })),
+    plan_para_pagar_antes: loanPlan ?? null,
     metas_ahorro: goals ?? [],
     formas_de_pago: (methods ?? []).map((p) => ({ nombre: p.name, tipo: p.kind, limite: p.credit_limit, dia_corte: p.cut_day, dia_pago: p.due_day })),
     movimientos_recientes: recent,

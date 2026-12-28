@@ -67,7 +67,7 @@ export default function Bills() {
 
   return (
     <Screen edges={[]}>
-      <Stack.Screen options={{ headerRight: () => <Pressable onPress={() => router.push('/bills/new')}><T color={c.primary} style={{ fontWeight: '700' }}>+ Nuevo</T></Pressable> }} />
+      <Stack.Screen options={{ headerRight: () => <Pressable hitSlop={10} style={{ marginRight: 12 }} onPress={() => router.push('/bills/new')}><T color={c.primary} style={{ fontWeight: '700' }}>+ Nuevo</T></Pressable> }} />
       <Card>
         <T variant="small">Compromiso mensual estimado</T>
         <T variant="h1">{money(monthlyCommitment, false)}</T>

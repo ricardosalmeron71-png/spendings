@@ -10,6 +10,8 @@ import type {
   Bill,
   Budget,
   Category,
+  Loan,
+  LoanPlan,
   Member,
   MonthlyPlan,
   PaymentMethod,
@@ -321,6 +323,66 @@ export function useGoals() {
     enabled: !!groupId,
     queryFn: async () =>
       unwrap(await supabase.from('savings_goals').select('*').eq('group_id', groupId).order('created_at')) as SavingsGoal[],
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Créditos
+// ---------------------------------------------------------------------------
+export function useLoans() {
+  const { groupId } = useGroup();
+  return useQuery({
+    queryKey: ['loans', groupId],
+    enabled: !!groupId,
+    queryFn: async () => unwrap(await supabase.from('loans').select('*').eq('group_id', groupId).order('created_at')) as Loan[],
+  });
+}
+
+export function useSaveLoan() {
+  const qc = useQueryClient();
+  const { groupId } = useGroup();
+  return useMutation({
+    mutationFn: async (l: Partial<Loan>) => {
+      const { id, ...rest } = l;
+      const payload = { ...rest, group_id: groupId, updated_at: new Date().toISOString() };
+      if (id) return unwrap(await supabase.from('loans').update(payload).eq('id', id).select().single()) as Loan;
+      return unwrap(await supabase.from('loans').insert(payload).select().single()) as Loan;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['loans', groupId] }),
+  });
+}
+
+export function useDeleteLoan() {
+  const qc = useQueryClient();
+  const { groupId } = useGroup();
+  return useMutation({
+    mutationFn: async (id: string) => unwrap(await supabase.from('loans').delete().eq('id', id)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['loans', groupId] }),
+  });
+}
+
+export function useLoanPlan() {
+  const { groupId } = useGroup();
+  return useQuery({
+    queryKey: ['loan-plan', groupId],
+    enabled: !!groupId,
+    queryFn: async () => unwrap(await supabase.from('loan_plans').select('*').eq('group_id', groupId).maybeSingle()) as LoanPlan | null,
+  });
+}
+
+export function useSaveLoanPlan() {
+  const qc = useQueryClient();
+  const { groupId } = useGroup();
+  return useMutation({
+    mutationFn: async (p: Omit<LoanPlan, 'group_id'>) =>
+      unwrap(
+        await supabase
+          .from('loan_plans')
+          .upsert({ ...p, group_id: groupId, updated_at: new Date().toISOString() }, { onConflict: 'group_id' })
+          .select()
+          .single(),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['loan-plan', groupId] }),
   });
 }
 

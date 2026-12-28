@@ -83,6 +83,12 @@ function RootNavigator() {
           <Stack.Screen name="transaction/[id]" options={{ title: 'Detalle' }} />
           <Stack.Screen name="bills/index" options={{ title: 'Pagos recurrentes' }} />
           <Stack.Screen name="bills/[id]" options={{ presentation: 'modal', title: 'Pago recurrente' }} />
+          <Stack.Screen name="loans/index" options={{ title: 'Créditos' }} />
+          <Stack.Screen name="loans/[id]" options={{ title: 'Tabla de amortización' }} />
+          <Stack.Screen name="loans/edit" options={{ title: 'Datos del crédito' }} />
+          <Stack.Screen name="sat/index" options={{ title: 'SAT y devolución' }} />
+          <Stack.Screen name="sat/import" options={{ title: 'Agregar facturas' }} />
+          <Stack.Screen name="sat/year" options={{ title: 'Datos del año' }} />
           <Stack.Screen name="budgets" options={{ title: 'Presupuestos' }} />
           <Stack.Screen name="plan" options={{ title: 'Plan de gastos' }} />
           <Stack.Screen name="goals" options={{ title: 'Metas de ahorro' }} />
