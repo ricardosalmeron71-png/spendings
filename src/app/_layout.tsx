@@ -3,11 +3,11 @@ import * as Notifications from 'expo-notifications';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SetupRequired } from '@/components/SetupRequired';
-import { Loading } from '@/components/ui';
+import { Button, Loading, T } from '@/components/ui';
 import { ensureChannels, registerPushToken } from '@/lib/notifications';
 import { SessionProvider, useSession } from '@/lib/session';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -35,6 +35,26 @@ function useNotificationNavigation() {
   }, []);
 }
 
+/** Si el servidor no contesta, explica qué pasa en vez de girar para siempre. */
+function Starting() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 12_000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <View style={{ flex: 1 }}>
+      <Loading />
+      {slow && (
+        <View style={{ position: 'absolute', left: 32, right: 32, bottom: 80, gap: 16 }}>
+          <T center>Está tardando en conectarse. Revisa tu internet.</T>
+          {Platform.OS === 'web' && <Button title="Reintentar" icon="refresh" onPress={() => window.location.reload()} />}
+        </View>
+      )}
+    </View>
+  );
+}
+
 function RootNavigator() {
   const { session, loading, groups } = useSession();
   const scheme = useColorScheme();
@@ -53,7 +73,7 @@ function RootNavigator() {
     if (!loading) SplashScreen.hideAsync().catch(() => {});
   }, [loading]);
 
-  if (loading) return <Loading />;
+  if (loading) return <Starting />;
   const authed = !!session;
   const hasGroup = groups.length > 0;
 
