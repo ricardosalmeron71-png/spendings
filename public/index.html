@@ -12,6 +12,46 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="spendings$$" />
     <script>
+      // Si el celular guardó una página vieja, sus archivos ya no existen y la app quedaría en blanco:
+      // se vuelve a pedir la página nueva una vez y, si no basta, se muestra un botón en vez de nada.
+      (function () {
+        var q = new URLSearchParams(location.search);
+        if (q.has('v')) {
+          q.delete('v');
+          history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : ''));
+        }
+        function help() {
+          var root = document.getElementById('root');
+          if (!root || root.childElementCount) return;
+          root.innerHTML =
+            '<div style="margin:auto;padding:32px;text-align:center;font:16px system-ui,sans-serif">' +
+            '<p style="font-size:20px;font-weight:700">No se pudo abrir la app</p>' +
+            '<p>Revisa tu internet y vuelve a intentar.</p>' +
+            '<button style="padding:14px 24px;border:0;border-radius:14px;background:#6C5CE7;color:#fff;font-size:16px;font-weight:700">Reintentar</button></div>';
+          root.querySelector('button').onclick = reload;
+        }
+        function reload() {
+          var p = new URLSearchParams(location.search);
+          if (window.__openScreen) p.set('open', window.__openScreen);
+          p.set('v', Date.now());
+          location.replace('/spendings/?' + p);
+        }
+        window.addEventListener('error', function (e) {
+          var src = (e.target && e.target.tagName === 'SCRIPT' && e.target.src) || '';
+          if (src.indexOf('/_expo/') < 0) return;
+          var last = 0;
+          try {
+            last = Number(sessionStorage.getItem('recarga'));
+            sessionStorage.setItem('recarga', Date.now());
+          } catch (_) {
+            last = Date.now();
+          }
+          if (Date.now() - last > 60000) reload();
+          else if (document.readyState === 'complete') help();
+          else window.addEventListener('load', help);
+        }, true);
+        setTimeout(help, 20000);
+      })();
       // Aviso o acceso directo: ?open=/pantalla. Se guarda y se limpia la dirección antes de que arranque la app
       window.__openScreen = new URLSearchParams(location.search).get('open');
       if (window.__openScreen) history.replaceState(null, '', location.pathname);

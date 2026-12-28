@@ -38,6 +38,27 @@ jobs:
         run: |
           touch dist/.nojekyll          # sin esto Pages ignora la carpeta _expo
           cp dist/index.html dist/404.html   # al recargar una pantalla interna, vuelve a la app
+      - name: Conservar archivos de las últimas versiones
+        # Quien tenga abierta o guardada una versión anterior todavía necesita sus archivos
+        run: |
+          mkdir -p dist/_versiones
+          (cd dist && find _expo assets -type f | sort) > "dist/_versiones/$(printf %08d "$GITHUB_RUN_NUMBER").txt"
+          # cfd7680… es la versión del 28 de diciembre, borrada antes de que existiera este paso
+          for ref in gh-pages cfd76809a0c0c9e440b6feae8ec498b30befb837; do
+            git fetch -q --depth 1 origin "$ref" || continue
+            rm -rf ../previa && mkdir ../previa && git archive FETCH_HEAD | tar -x -C ../previa
+            if [ ! -d ../previa/_versiones ]; then
+              mkdir ../previa/_versiones
+              (cd ../previa && find _expo assets -type f | sort) > "../previa/_versiones/00000000-${ref:0:7}.txt"
+            fi
+            for lista in $(ls -r ../previa/_versiones | head -9); do
+              cp -n "../previa/_versiones/$lista" dist/_versiones/ || true
+              while read -r f; do
+                [ -f "../previa/$f" ] && [ ! -f "dist/$f" ] && mkdir -p "dist/$(dirname "$f")" && cp "../previa/$f" "dist/$f"
+              done < "../previa/_versiones/$lista" || true
+            done
+          done
+          ls dist/_versiones; du -sh dist
       - name: Publicar en la rama gh-pages
         run: |
           cd dist
