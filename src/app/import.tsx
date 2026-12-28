@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { HistoryAnalysis } from '@/components/HistoryAnalysis';
 import { MemberPicker, MethodPicker } from '@/components/Pickers';
+import { UncategorizedCard } from '@/components/UncategorizedCard';
 import { Button, Card, Divider, IconCircle, Screen, SectionHeader, T } from '@/components/ui';
 import { useCategories, useMembers, usePaymentMethods } from '@/hooks/queries';
 import { prettyDate } from '@/lib/dates';
@@ -146,6 +147,7 @@ export default function ImportStatements() {
             </T>
             <Button title="Ver mis métricas" icon="stats-chart" small onPress={() => router.push('/metrics?range=12m')} />
           </Card>
+          <UncategorizedCard />
           <HistoryAnalysis />
         </>
       )}

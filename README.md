@@ -42,6 +42,7 @@ Construida con **Expo (React Native) + Supabase + Claude**.
 
 **Estados de cuenta**
 - Importa el historial de tus tarjetas y cuentas desde PDF, CSV o capturas de pantalla. Lee cada movimiento, lo cuadra contra los totales del banco, detecta los que ya estaban y deja revisar antes de guardar.
+- Los que quedan sin categoría se clasifican por comercio con ayuda de la IA; tú apruebas antes de guardar y se puede deshacer.
 - El pago de la tarjeta se guarda como traspaso para no contar el gasto dos veces.
 - Métricas de 12 meses y de todo el historial: comercios donde más gastas, cargos que se repiten y comisiones, más un análisis con IA.
 
@@ -68,6 +69,7 @@ supabase/
   functions/
     assistant/         Asistente IA (Claude)
     scheduler/         Recordatorios y cola de push
+    fin-categorize/    Sugerencias de categoría por comercio
     fin-push/          Avisos de la app instalada desde el navegador
     fin-import/        Lectura de estados de cuenta (Claude)
     fin-belvo/         Conexión bancaria

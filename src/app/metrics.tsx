@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { CumulativeLine, Donut, HBars, IncomeExpenseBars } from '@/components/charts';
 import { HistoryAnalysis } from '@/components/HistoryAnalysis';
+import { UncategorizedCard } from '@/components/UncategorizedCard';
 import { Card, IconCircle, Screen, SectionHeader, Segmented, T } from '@/components/ui';
 import { useBudgets, useCategories, useMembers, usePaymentMethods, useTransactions, EMPTY } from '@/hooks/queries';
 import { addMonths, daysBetween, fromISODate, monthEnd, monthStart, shortMonth, today, WEEKDAYS } from '@/lib/dates';
@@ -132,6 +133,8 @@ export default function Metrics() {
           </Card>
         </>
       )}
+
+      <UncategorizedCard />
 
       <SectionHeader title="Por categoría" />
       <Card>

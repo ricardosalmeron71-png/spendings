@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { Donut } from '@/components/charts';
 import { TransactionRow } from '@/components/TransactionRow';
 import { Badge, Button, Card, GradientCard, IconCircle, ProgressBar, Screen, SectionHeader, T } from '@/components/ui';
+import { UncategorizedCard } from '@/components/UncategorizedCard';
 import { WebAppSetup } from '@/components/WebAppCards';
 import {
   useBills,
@@ -142,6 +143,8 @@ export default function Home() {
           </Pressable>
         ))}
       </View>
+
+      <UncategorizedCard />
 
       {/* Balance */}
       <GradientCard>

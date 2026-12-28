@@ -126,6 +126,25 @@ export function useMonthTransactions(month: string) {
   return useTransactions({ from: monthStart(month), to: monthEnd(month) });
 }
 
+/** Cuántos movimientos faltan por clasificar (los traspasos no llevan categoría) */
+export function useUncategorizedCount() {
+  const { groupId } = useGroup();
+  return useQuery({
+    queryKey: ['transactions', groupId, 'uncategorized'],
+    enabled: !!groupId,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from('transactions')
+        .select('id', { count: 'exact', head: true })
+        .eq('group_id', groupId)
+        .is('category_id', null)
+        .neq('kind', 'transfer');
+      if (error) throw new Error(error.message);
+      return count ?? 0;
+    },
+  });
+}
+
 /** Historial de ~6 meses para métricas, insights y sugerencias */
 export function useHistory(months = 6) {
   const t = today();

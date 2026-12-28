@@ -18,6 +18,7 @@ export default function More() {
       items: [
         { icon: 'stats-chart', color: c.primary, title: 'Métricas', subtitle: 'Tendencias, categorías, miembros', href: '/metrics' },
         { icon: 'cloud-upload', color: c.accent, title: 'Importar estados de cuenta', subtitle: 'PDF, CSV o capturas de tu banco', href: '/import' },
+        { icon: 'pricetags', color: c.warning, title: 'Categorizar movimientos', subtitle: 'Los que quedaron sin categoría', href: '/categorize' },
         { icon: 'pie-chart', color: '#E056FD', title: 'Presupuestos', subtitle: 'Límites por categoría con alertas', href: '/budgets' },
         { icon: 'map', color: c.accent, title: 'Plan de gastos', subtitle: 'Ingreso esperado y regla 50/30/20', href: '/plan' },
         { icon: 'flag', color: c.income, title: 'Metas de ahorro', href: '/goals' },
