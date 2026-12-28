@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Revisar spendings$$</title>
+    <style>
+      body { margin: 0; padding: 24px; font: 17px/1.45 system-ui, sans-serif; color: #1b1b2f; background: #f5f6fb; }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      li { margin: 10px 0; overflow-wrap: anywhere; }
+      ol { padding-left: 24px; }
+      button { display: block; width: 100%; margin-top: 12px; padding: 16px; border: 0; border-radius: 14px; background: #6c5ce7; color: #fff; font: 700 17px system-ui, sans-serif; }
+      small { color: #666; overflow-wrap: anywhere; }
+      iframe { position: absolute; left: -9999px; width: 390px; height: 800px; }
+    </style>
+  </head>
+  <body>
+    <!-- Página independiente de la app: dice qué falla en este teléfono. No lee ni manda datos personales. -->
+    <h1>Revisión de spendings$$</h1>
+    <div id="estado">Revisando… tarda hasta un minuto.</div>
+    <ol id="lista"><li>✅ Esta página abrió</li></ol>
+    <button id="reparar">Reparar y abrir la app</button>
+    <p><small id="equipo"></small></p>
+    <script>
+      var lista = document.getElementById('lista');
+      document.getElementById('equipo').textContent = navigator.userAgent + (navigator.onLine ? '' : ' · SIN INTERNET');
+      function anota(ok, texto) {
+        var li = document.createElement('li');
+        li.textContent = (ok ? '✅ ' : '❌ ') + texto;
+        lista.appendChild(li);
+        return ok;
+      }
+      function pide(url, opciones) {
+        var corte = new AbortController();
+        var t = setTimeout(function () { corte.abort(); }, 25000);
+        return fetch(url, Object.assign({ cache: 'reload', signal: corte.signal }, opciones)).then(function (r) {
+          return r.type === 'opaque' ? '' : r.text().then(function (x) { if (!r.ok) throw new Error('error ' + r.status); return x; });
+        }).finally(function () { clearTimeout(t); });
+      }
+      async function prueba(nombre, fn) {
+        var t0 = Date.now();
+        try { var r = await fn(); anota(true, nombre + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)'); return r; }
+        catch (e) { anota(false, nombre + ': ' + (e.name === 'AbortError' ? 'no contestó en 25 s' : e.message)); return null; }
+      }
+      // Quita el servicio y las copias guardadas por el navegador. La sesión no se toca.
+      async function reparar() {
+        try { for (var r of await navigator.serviceWorker.getRegistrations()) if (r.scope.indexOf('/spendings/') > 0) await r.unregister(); } catch (e) {}
+        try { var html = await pide('/spendings/'); await Promise.all((html.match(/\/spendings\/_expo\/[^"]+/g) || []).map(function (u) { return pide(u); })); } catch (e) {}
+      }
+      document.getElementById('reparar').onclick = async function () {
+        this.disabled = true; this.textContent = 'Reparando…';
+        await reparar();
+        location.replace('/spendings/?v=' + Date.now());
+      };
+      function arranca() {
+        return new Promise(function (bien, mal) {
+          var f = document.createElement('iframe'), t0 = Date.now(), error = '';
+          f.src = '/spendings/?v=' + t0;
+          document.body.appendChild(f);
+          var reloj = setInterval(function () {
+            var w = f.contentWindow, d = w && w.document, raiz = d && d.getElementById('root');
+            if (w && !w.__vigilado) { w.__vigilado = 1; w.addEventListener('error', function (e) { error = error || e.message || 'archivo que no cargó'; }); }
+            var texto = d && d.body ? d.body.innerText.trim() : '', listo = raiz && !d.getElementById('arranque') && texto && !/tardando/.test(texto);
+            if (!listo && Date.now() - t0 < 30000) return;
+            clearInterval(reloj); f.remove();
+            if (listo) bien(); else mal(new Error(error || texto.slice(0, 200) || 'se quedó vacía'));
+          }, 500);
+        });
+      }
+      (async function () {
+        var html = await prueba('Página de la app', function () { return pide('/spendings/'); });
+        var archivos = (html && html.match(/\/spendings\/_expo\/[^"]+/g)) || [];
+        await prueba('Archivos de la app: ' + archivos.length, function () { if (!archivos.length) throw new Error('la página no los menciona'); return Promise.all(archivos.map(function (u) { return pide(u); })); });
+        await prueba('Servidor de datos', function () { return pide('https://bwdkfahrgvqfqxryjfll.supabase.co/auth/v1/health', { mode: 'no-cors' }); });
+        await prueba('Memoria del navegador', async function () { localStorage.setItem('prueba', '1'); localStorage.removeItem('prueba'); });
+        await prueba('La app arranca', arranca);
+        document.getElementById('estado').textContent = 'Listo. Toca el botón, o manda una captura de esta pantalla.';
+      })();
+    </script>
+  </body>
+</html>

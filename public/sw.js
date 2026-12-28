@@ -4,7 +4,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 // La página se pide sin usar la copia que guarda el navegador: una copia vieja apunta a archivos que ya no existen
 self.addEventListener('fetch', (e) => {
-  if (e.request.mode !== 'navigate') return;
+  if (e.request.mode !== 'navigate' || e.request.url.includes('revisar.html')) return;
   e.respondWith(fetch(self.registration.scope, { cache: 'no-cache' }).then((r) => (r.ok ? r : fetch(e.request)), () => fetch(e.request)));
 });
 
