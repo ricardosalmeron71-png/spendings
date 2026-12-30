@@ -302,7 +302,60 @@ export function maybeMedical(rfc: string, name: string) {
   return !/farmac|benavides|guadalajara/.test(n) && (rfc.length === 13 || MEDICAL.test(n));
 }
 
-export function summarizeYear(year: number, all: SatInvoice[], medical: Map<string, boolean>, saved: SatYear | undefined) {
+// ---------------------------------------------------------------------------
+// Cálculo provisional: la lista del SAT solo trae lo depositado, no el sueldo antes de descuentos
+// ---------------------------------------------------------------------------
+interface Payroll {
+  income: number;
+  exempt: number;
+  withheld: number;
+}
+/** Un año con datos reales que sirve de referencia para estimar otro. */
+export interface Reference extends Payroll {
+  year: number;
+  net: number;
+  paid: number;
+  mortgage: number;
+}
+
+const dayNumber = (iso: string) => Date.parse(iso + 'T12:00:00Z') / 86400000;
+const median = (v: number[]) => [...v].sort((a, b) => a - b)[v.length >> 1];
+
+/** Parte del año con sueldo: las semanas sin nómina (incapacidad, cambio de trabajo) no cuentan. */
+export function paidShare(payroll: SatInvoice[]) {
+  const days = [...new Set(payroll.map((x) => dayNumber(x.issued_on)))].sort((a, b) => a - b);
+  if (days.length < 3) return null;
+  const every = median(days.slice(1).map((d, i) => d - days[i]));
+  let periods = 0;
+  let last = -Infinity;
+  // Dos recibos casi el mismo día (sueldo y aguinaldo) son un solo periodo
+  for (const d of days) if (d - last > every / 2) { periods++; last = d; }
+  return { every, share: Math.min(1, (periods * every) / 365), last: days[days.length - 1] };
+}
+
+/** ISR que retiene el patrón: el de la tarifa anual, en proporción a la parte del año trabajada. */
+const withheldFor = (taxable: number, share: number, year: number) => incomeTax(taxable / share, TARIFFS[year]).tax * share;
+
+/** Del neto al ingreso bruto, suponiendo los mismos descuentos y la misma parte exenta que en el año de referencia. */
+export function estimateFromReference(year: number, net: number, share: number, ref: Reference): Payroll | null {
+  if (!TARIFFS[year] || !TARIFFS[ref.year] || ref.net <= 0 || ref.income <= 0 || ref.paid <= 0) return null;
+  const others = (ref.income - ref.withheld - ref.net) / ref.income; // IMSS, ahorro, préstamos…
+  const free = ref.exempt / ref.income;
+  const usual = withheldFor(ref.income - ref.exempt, ref.paid, ref.year);
+  if (others < 0 || others > 0.6 || usual <= 0) return null;
+  const factor = ref.withheld / usual;
+  const withheld = (g: number) => factor * withheldFor(g * (1 - free), share, year);
+  let low = net;
+  let high = net * 5;
+  for (let i = 0; i < 60; i++) {
+    const g = (low + high) / 2;
+    if (g * (1 - others) - withheld(g) < net) low = g;
+    else high = g;
+  }
+  return { income: round2(low), exempt: round2(low * free), withheld: round2(withheld(low)) };
+}
+
+export function summarizeYear(year: number, all: SatInvoice[], medical: Map<string, boolean>, saved: SatYear | undefined, ref?: Reference, today = '') {
   const list = all.filter((x) => x.issued_on.startsWith(String(year)));
   const active = list.filter((x) => x.active);
   const cancelled = list.filter((x) => !x.active);
@@ -331,11 +384,29 @@ export function summarizeYear(year: number, all: SatInvoice[], medical: Map<stri
   const add = (k: 'taxable' | 'exempt' | 'withheld') => round2(detailed.reduce((s, x) => s + Number(x[k] ?? 0), 0));
   const xml = fromXml ? { income: round2(add('taxable') + add('exempt')), exempt: add('exempt'), withheld: add('withheld') } : null;
   const n = (v: number | null | undefined) => (v == null ? null : Number(v));
-  const income = n(saved?.income) ?? xml?.income ?? null;
-  const exempt = n(saved?.exempt) ?? xml?.exempt ?? 0;
-  const withheld = n(saved?.withheld) ?? xml?.withheld ?? null;
+  const net = round2(payroll.reduce((s, x) => s + x.total, 0));
+  const pace = paidShare(payroll);
 
-  const mortgage = n(saved?.mortgage_real) ?? 0;
+  // Sin esos datos se estima, y se dice con qué
+  let estimate = null;
+  let guess: Payroll | null = null;
+  if (saved?.income == null && !xml && TARIFFS[year] && pace) {
+    // Si el año no ha terminado, se suman los recibos que faltan
+    const pending = today.startsWith(String(year)) ? Math.max(0, Math.floor((dayNumber(`${year}-12-31`) - pace.last) / pace.every)) : 0;
+    const full = net + pending * median(payroll.map((x) => x.total));
+    const share = Math.min(1, pace.share + (pending * pace.every) / 365);
+    const known = detailed.reduce((s, x) => s + x.total, 0);
+    if (known > 0) {
+      const k = full / known;
+      guess = { income: round2((add('taxable') + add('exempt')) * k), exempt: round2(add('exempt') * k), withheld: round2(add('withheld') * k) };
+    } else if (ref) guess = estimateFromReference(year, full, share, ref);
+    if (guess) estimate = { from: known > 0 ? ('xml' as const) : ('year' as const), refYear: ref?.year ?? null, pending, share, mortgage: saved?.mortgage_real == null && !!ref?.mortgage, margin: null as number | null };
+  }
+  const income = n(saved?.income) ?? xml?.income ?? guess?.income ?? null;
+  const exempt = n(saved?.exempt) ?? xml?.exempt ?? guess?.exempt ?? 0;
+  const withheld = n(saved?.withheld) ?? xml?.withheld ?? guess?.withheld ?? null;
+
+  const mortgage = n(saved?.mortgage_real) ?? (estimate ? ref?.mortgage ?? 0 : 0);
   const mortgagePaid = n(saved?.mortgage_paid) ?? 0;
   const other = n(saved?.other_capped) ?? 0;
   const uncapped = n(saved?.uncapped) ?? 0;
@@ -357,12 +428,40 @@ export function summarizeYear(year: number, all: SatInvoice[], medical: Map<stri
   }
   return {
     year, byIssuer, byEffect, cancelled, undecided, medicalTotal, mortgage, mortgagePaid, other, uncapped, claimed, income, exempt, withheld, result,
-    source: saved?.income != null ? ('manual' as const) : xml ? ('xml' as const) : null,
+    source: saved?.income != null ? ('manual' as const) : xml ? ('xml' as const) : estimate ? ('estimate' as const) : null,
+    estimate, paid: pace?.share ?? null,
     payrollMissingXml: payroll.length - detailed.length,
-    payrollNet: round2(payroll.reduce((s, x) => s + x.total, 0)),
+    payrollNet: net,
   };
 }
 export type YearSummary = ReturnType<typeof summarizeYear>;
+
+/** Todos los años, del más nuevo al más viejo. Los que no tienen sueldo capturado se estiman con el anterior que sí. */
+export function summarizeAll(invoices: SatInvoice[], medical: Map<string, boolean>, years: SatYear[], today: string): YearSummary[] {
+  const list = [...new Set([...invoices.map((x) => Number(x.issued_on.slice(0, 4))), ...years.map((y) => y.year)])].sort((a, b) => a - b);
+  const out: YearSummary[] = [];
+  const misses: number[] = [];
+  let ref: Reference | undefined;
+  for (const year of list) {
+    const saved = years.find((y) => y.year === year);
+    const s = summarizeYear(year, invoices, medical, saved, ref, today);
+    if (s.estimate?.from === 'year' && misses.length) s.estimate.margin = Math.max(...misses);
+    else if ((s.source === 'manual' || s.source === 'xml') && s.result) {
+      // ¿Cuánto habría fallado la estimación en un año que ya se conoce? Ese es el margen que se muestra
+      if (ref && s.paid) {
+        const g = estimateFromReference(year, s.payrollNet, s.paid, ref);
+        if (g) {
+          const known = { ...saved, year, mortgage_real: s.mortgage, ...g } as SatYear;
+          const test = summarizeYear(year, invoices, medical, known).result;
+          if (test) misses.push(Math.abs(test.balance - s.result.balance));
+        }
+      }
+      if (s.payrollNet > 0 && s.paid) ref = { year, net: s.payrollNet, paid: s.paid, income: s.income!, exempt: s.exempt, withheld: s.withheld!, mortgage: s.mortgage };
+    }
+    out.push(s);
+  }
+  return out.reverse();
+}
 
 /** Renglones del resumen anual, en el mismo orden que la hoja de cálculo. */
 export const SUMMARY_ROWS: { label: string; strong?: boolean; get: (s: YearSummary) => number | null }[] = [
@@ -392,7 +491,7 @@ const csvCell = (v: string | number | null) => {
 
 export function summaryCsv(years: YearSummary[]) {
   const asc = [...years].sort((a, b) => a.year - b.year);
-  const lines: (string | number | null)[][] = [['Resumen anual', ...asc.map((s) => s.year)], ...SUMMARY_ROWS.map((r) => [r.label, ...asc.map(r.get)])];
+  const lines: (string | number | null)[][] = [['Resumen anual', ...asc.map((s) => (s.estimate ? `${s.year} (estimado)` : s.year))], ...SUMMARY_ROWS.map((r) => [r.label, ...asc.map(r.get)])];
   for (const s of asc) {
     lines.push([], [`Facturas ${s.year}`, 'RFC', 'Monto'], ...s.byIssuer.map((e) => [e.name, e.rfc, e.amount]));
     lines.push(...s.byEffect.map((e) => [`Total ${EFFECTS[e.effect]}`, `${e.count} facturas`, e.total]));

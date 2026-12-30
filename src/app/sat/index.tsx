@@ -7,7 +7,7 @@ import { useDeleteSat, useExcludeInvoice, useSat, useSetMedical } from '@/hooks/
 import { today } from '@/lib/dates';
 import { exportCsvFile } from '@/lib/exportFile';
 import { money } from '@/lib/format';
-import { EFFECTS, isCash, SUMMARY_ROWS, summarizeYear, summaryCsv, TARIFFS, type IssuerTotal, type YearSummary } from '@/lib/satCore';
+import { EFFECTS, isCash, SUMMARY_ROWS, summarizeAll, summaryCsv, TARIFFS, type IssuerTotal, type YearSummary } from '@/lib/satCore';
 import { spacing, useColors } from '@/lib/theme';
 
 export default function Sat() {
@@ -20,9 +20,7 @@ export default function Sat() {
 
   const summaries = useMemo(() => {
     if (!sat.data) return [];
-    const { invoices, medical, years } = sat.data;
-    const list = [...new Set([...invoices.map((x) => Number(x.issued_on.slice(0, 4))), ...years.map((y) => y.year)])].sort((a, b) => b - a);
-    return list.map((y) => summarizeYear(y, invoices, medical, years.find((x) => x.year === y)));
+    return summarizeAll(sat.data.invoices, sat.data.medical, sat.data.years, today());
   }, [sat.data]);
 
   if (sat.isLoading) return <Loading />;
@@ -45,7 +43,9 @@ export default function Sat() {
 
   // El año elegido a mano manda hasta que se entra de nuevo desde una importación
   const wanted = picked && picked.from === params.year ? picked.year : Number(params.year);
-  const s = summaries.find((x) => x.year === wanted) ?? summaries.find((x) => x.year < thisYear) ?? summaries[0];
+  // Los primeros meses interesa el año que se declara; de julio en adelante, cómo va el año en curso
+  const lately = Number(today().slice(5, 7)) >= 7 ? summaries.find((x) => x.year === thisYear && x.result) : undefined;
+  const s = summaries.find((x) => x.year === wanted) ?? lately ?? summaries.find((x) => x.year < thisYear) ?? summaries[0];
   const shown = allIssuers ? s.byIssuer : s.byIssuer.filter((e) => e.amount !== 0).slice(0, 8);
 
   function onDelete() {
@@ -131,6 +131,7 @@ function Result({ s, current }: { s: YearSummary; current: boolean }) {
     );
   const r = s.result;
   const refund = r.balance <= 0;
+  if (s.estimate) return <Provisional s={s} current={current} />;
   return (
     <Card style={{ borderColor: refund ? c.income : c.warning, borderWidth: 1 }}>
       <T variant="small">{current ? `Así vas en ${s.year}: ` : ''}{refund ? 'Saldo a favor estimado' : 'ISR a cargo estimado'}</T>
@@ -145,6 +146,33 @@ function Result({ s, current }: { s: YearSummary; current: boolean }) {
           : `Todavía ${current ? 'puedes' : 'podías'} deducir ${money(r.room, false)} más antes del límite.`}
       </T>
       <Button title={s.source === 'xml' ? 'Datos de tus XML · agregar hipoteca' : 'Cambiar mis datos'} icon="create" small variant="secondary" style={{ marginTop: spacing.md }} onPress={edit} />
+    </Card>
+  );
+}
+
+/** Cifra redondeada a propósito: es una estimación y se dice en qué se basa. */
+function Provisional({ s, current }: { s: YearSummary; current: boolean }) {
+  const c = useColors();
+  const r = s.result!;
+  const e = s.estimate!;
+  const refund = r.balance <= 0;
+  const near = (n: number) => money(Math.round(Math.abs(n) / 100) * 100, false);
+  return (
+    <Card style={{ borderColor: c.warning, borderWidth: 1 }}>
+      <T variant="small">{current ? `Así vas en ${s.year}: ` : `${s.year}: `}{refund ? 'devolución aproximada' : 'a pagar, aproximado'}</T>
+      <T variant="h1" color={refund ? c.income : c.text}>≈ {near(r.balance)}</T>
+      <T variant="small">
+        Cálculo provisional. {e.from === 'year' ? `Parte de lo que te depositaron y supone descuentos como los de ${e.refYear}.` : 'Parte de los XML de nómina que subiste y completa los demás recibos.'}
+        {e.margin ? ` Probado con tus años anteriores, falló hasta por ${near(e.margin)}.` : ''}
+      </T>
+      {e.mortgage && <T variant="small" style={{ marginTop: 6 }}>Cuenta {money(s.mortgage, false)} de interés real de hipoteca, igual que en {e.refYear}, hasta que pongas el de tu constancia.</T>}
+      {e.share < 0.95 && <T variant="small" style={{ marginTop: 6 }}>Solo cuenta las semanas con nómina: cerca de {Math.round(e.share * 52)} de 52.</T>}
+      {e.pending > 0 && <T variant="small" style={{ marginTop: 6 }}>Incluye {e.pending === 1 ? 'un recibo' : `${e.pending} recibos`} de aquí a diciembre que aún no agregas.</T>}
+      <T variant="small" style={{ marginTop: 6, color: c.text }}>
+        {e.from === 'year' ? 'Para afinarlo, sube el XML de uno o varios recibos de este año. Con todos, el cálculo sale completo.' : `Faltan ${s.payrollMissingXml} XML para que salga completo.`}
+      </T>
+      <Button title="Subir XML de nómina" icon="cloud-upload" small style={{ marginTop: spacing.md }} onPress={() => router.push('/sat/import')} />
+      <Button title="Escribir mis datos exactos" icon="create" small variant="secondary" style={{ marginTop: spacing.sm }} onPress={() => router.push(`/sat/year?year=${s.year}`)} />
     </Card>
   );
 }
@@ -176,16 +204,17 @@ function Questions({ s }: { s: YearSummary }) {
 
 function Steps({ s }: { s: YearSummary }) {
   const r = s.result!;
+  const about = s.estimate ? ' (estimado)' : '';
   return (
     <>
-      <SectionHeader title="Cómo sale" />
+      <SectionHeader title={s.estimate ? 'Cómo sale, aproximado' : 'Cómo sale'} />
       <Card>
-        <Line label="Ingreso anual" value={money(s.income)} />
-        <Line label="− Ingreso exento" value={money(s.exempt)} />
+        <Line label={`Ingreso anual${about}`} value={money(s.income)} />
+        <Line label={`− Ingreso exento${about}`} value={money(s.exempt)} />
         <Line label="Acumulable" value={money(r.taxableIncome)} strong />
         <Divider />
         <Line label="Gastos médicos (de tus facturas)" value={money(s.medicalTotal)} />
-        <Line label="Interés real de tu hipoteca" value={money(s.mortgage)} />
+        <Line label={s.estimate?.mortgage ? `Interés real de hipoteca (como en ${s.estimate.refYear})` : 'Interés real de tu hipoteca'} value={money(s.mortgage)} />
         {s.other > 0 && <Line label="Seguro médico y funerarios" value={money(s.other)} />}
         {r.lost > 0 && <Line label={`Límite del año: ${money(r.cap)}`} value={`−${money(r.lost)}`} />}
         {s.uncapped > 0 && <Line label="Colegiaturas, donativos y retiro" value={money(s.uncapped)} />}
@@ -196,7 +225,7 @@ function Steps({ s }: { s: YearSummary }) {
         <Line label={`Excedente × ${r.pct}%`} value={money(r.marginal)} />
         <Line label="+ Cuota fija" value={money(r.fixed)} />
         <Line label="ISR causado" value={money(r.tax)} strong />
-        <Line label="− ISR que te retuvieron" value={money(s.withheld)} />
+        <Line label={`− ISR que te retuvieron${about}`} value={money(s.withheld)} />
         <Divider />
         <Line label={r.balance <= 0 ? 'Saldo a favor' : 'ISR a cargo'} value={money(Math.abs(r.balance))} strong />
       </Card>
@@ -277,7 +306,7 @@ function YearsTable({ list }: { list: YearSummary[] }) {
       <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ paddingRight: spacing.lg }}>
         {list.map((s) => (
           <View key={s.year} style={{ width: 88 }}>
-            <View style={[CELL, { alignItems: 'flex-end' }]}><T variant="small" style={{ color: c.text, fontWeight: '700' }}>{s.year}</T></View>
+            <View style={[CELL, { alignItems: 'flex-end' }]}><T variant="small" style={{ color: c.text, fontWeight: '700' }}>{s.estimate ? '≈ ' : ''}{s.year}</T></View>
             {SUMMARY_ROWS.map((r, i) => {
               const v = r.get(s);
               const last = i === SUMMARY_ROWS.length - 1;
