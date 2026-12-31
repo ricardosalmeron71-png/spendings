@@ -7,7 +7,7 @@ import { HistoryAnalysis } from '@/components/HistoryAnalysis';
 import { MemberPicker, MethodPicker } from '@/components/Pickers';
 import { UncategorizedCard } from '@/components/UncategorizedCard';
 import { Button, Card, Divider, IconCircle, Screen, SectionHeader, T } from '@/components/ui';
-import { useCategories, useMembers, usePaymentMethods } from '@/hooks/queries';
+import { useCategories, useLoans, useMembers, usePaymentMethods } from '@/hooks/queries';
 import { prettyDate } from '@/lib/dates';
 import { money } from '@/lib/format';
 import { useGroup } from '@/lib/session';
@@ -15,7 +15,7 @@ import {
   canPickFiles, existingDuplicates, parseStatement, pickStatementFiles, pickStatementImages, saveStatement,
   type PickedFile, type StatementResult,
 } from '@/lib/statements';
-import { matchMethod } from '@/lib/statementsCore';
+import { applyLoans, matchMethod } from '@/lib/statementsCore';
 import { spacing, useColors } from '@/lib/theme';
 import type { PaymentMethod } from '@/lib/types';
 
@@ -39,6 +39,7 @@ export default function ImportStatements() {
   const categories = useCategories().data ?? [];
   const methods = usePaymentMethods().data ?? [];
   const members = useMembers().data ?? [];
+  const loans = useLoans().data ?? [];
   const catName = new Map(categories.map((x) => [x.id, x.name]));
 
   const [items, setItems] = useState<Item[]>([]);
@@ -53,7 +54,8 @@ export default function ImportStatements() {
   async function read(item: Item, precise: boolean) {
     patch(item.id, { status: 'reading', error: undefined, precise });
     try {
-      const result = await parseStatement(groupId, item.file, precise);
+      const parsed = await parseStatement(groupId, item.file, precise);
+      const result = { ...parsed, rows: applyLoans(parsed.rows, loans, categories) };
       const duplicates = await existingDuplicates(groupId, result.rows);
       patch(item.id, {
         status: 'ready',

@@ -20,12 +20,16 @@ export type MerchantGroup = {
 export const merchantKey = (t: Pick<PlainTxn, 'kind' | 'description'>) =>
   `${t.kind}:${(t.description ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()}`;
 
-/** Junta los movimientos sin categoría por comercio, primero los que más dinero suman. */
-export function groupUncategorized(txns: PlainTxn[]): MerchantGroup[] {
+/**
+ * Junta los movimientos sin categoría por comercio, primero los que más dinero suman.
+ * `sure`: categoría que ya se sabe por el número del crédito; separa cobros de créditos distintos con el mismo nombre.
+ */
+export function groupUncategorized(txns: PlainTxn[], sure: Map<string, string> = new Map()): MerchantGroup[] {
   const map = new Map<string, MerchantGroup>();
   for (const t of txns) {
     if (t.kind === 'transfer' || t.category_id) continue;
-    const key = merchantKey(t);
+    const known = sure.get(t.id);
+    const key = merchantKey(t) + (known ? `#${known}` : '');
     const g = map.get(key) ?? { key, kind: t.kind, name: t.description?.trim() || 'Sin descripción', total: 0, txns: [] };
     g.total += Number(t.amount);
     g.txns.push(t);

@@ -1,4 +1,5 @@
 import { groupUncategorized, learnCategories, type MerchantGroup, type PlainTxn } from './categorizeCore';
+import { loanCategory } from './statementsCore';
 import { invokeFunction, supabase, unwrap } from './supabase';
 
 /** 'known' = así lo clasificaste antes; 'high'/'low' = lo sugiere la IA; 'none' = lo decides tú */
@@ -28,10 +29,20 @@ async function fetchAll(groupId: string): Promise<PlainTxn[]> {
 
 /** Sugiere categorías sin guardar nada. */
 export async function suggestCategories(groupId: string, validCategories: Set<string>): Promise<Suggested[]> {
-  const txns = await fetchAll(groupId);
+  const [txns, loans, categories] = await Promise.all([
+    fetchAll(groupId),
+    supabase.from('loans').select('kind, last4').eq('group_id', groupId).then(unwrap) as Promise<{ kind: string; last4: string | null }[]>,
+    supabase.from('categories').select('id, name, kind, archived').eq('group_id', groupId).then(unwrap) as Promise<{ id: string; name: string; kind: string; archived: boolean }[]>,
+  ]);
+  const sure = new Map<string, string>();
+  for (const t of txns) {
+    const id = t.kind === 'expense' && !t.category_id ? loanCategory(t.notes, loans, categories) : null;
+    if (id && validCategories.has(id)) sure.set(t.id, id);
+  }
   const known = learnCategories(txns, validCategories);
-  const groups = groupUncategorized(txns);
-  const pending = groups.filter((g) => !known.has(g.key));
+  const groups = groupUncategorized(txns, sure);
+  const mineFor = (g: MerchantGroup) => sure.get(g.txns[0].id) ?? known.get(g.key);
+  const pending = groups.filter((g) => !mineFor(g));
 
   const fromAi = new Map<string, { category_id: string | null; confidence: 'high' | 'low' | 'none' }>();
   for (let i = 0; i < pending.length; i += AI_BATCH) {
@@ -53,7 +64,7 @@ export async function suggestCategories(groupId: string, validCategories: Set<st
   }
 
   return groups.map((g) => {
-    const mine = known.get(g.key);
+    const mine = mineFor(g);
     if (mine) return { ...g, suggestion: mine, source: 'known' };
     const ai = fromAi.get(g.key);
     return { ...g, suggestion: ai?.category_id ?? null, source: ai?.category_id ? ai.confidence : 'none' };
