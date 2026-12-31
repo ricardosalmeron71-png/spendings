@@ -1,0 +1,22 @@
+{
+  "id": "/spendings/",
+  "name": "spendings$$",
+  "short_name": "spendings$$",
+  "description": "Gastos, ingresos y pagos de la familia",
+  "lang": "es-MX",
+  "start_url": "/spendings/",
+  "scope": "/spendings/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#6C5CE7",
+  "theme_color": "#6C5CE7",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Registrar gasto", "url": "/spendings/?open=/transaction/new" },
+    { "name": "Próximos pagos", "url": "/spendings/?open=/bills" }
+  ]
+}

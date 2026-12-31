@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>spendings$</title>
+    <!-- App instalable: ícono, nombre y pantalla completa -->
+    <link rel="manifest" href="/spendings/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/spendings/apple-touch-icon.png" />
+    <meta name="theme-color" content="#6C5CE7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="spendings$$" />
+    <script>
+      // Si el celular guardó una página vieja, sus archivos ya no existen y la app quedaría en blanco:
+      // se vuelve a pedir la página nueva una vez y, si no basta, se muestra un botón en vez de nada.
+      (function () {
+        var q = new URLSearchParams(location.search);
+        if (q.has('v')) {
+          q.delete('v');
+          history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : ''));
+        }
+        var detail = '';
+        window.addEventListener('unhandledrejection', function (e) {
+          detail = detail || String((e.reason && e.reason.message) || e.reason).slice(0, 300);
+        });
+        function help() {
+          var root = document.getElementById('root');
+          if (!root || !document.getElementById('arranque')) return; // la app ya arrancó
+          root.innerHTML =
+            '<div id="arranque" style="margin:auto;padding:32px;text-align:center;font:16px system-ui,sans-serif">' +
+            '<p style="font-size:20px;font-weight:700">No se pudo abrir la app</p>' +
+            '<p>Revisa tu internet y vuelve a intentar.</p><p id="detalle" style="font-size:12px;opacity:.6;overflow-wrap:anywhere"></p>' +
+            '<button style="padding:14px 24px;border:0;border-radius:14px;background:#6C5CE7;color:#fff;font-size:16px;font-weight:700">Reintentar</button></div>';
+          root.querySelector('button').onclick = reload;
+          document.getElementById('detalle').textContent = detail || 'La descarga tardó demasiado';
+        }
+        function reload() {
+          var p = new URLSearchParams(location.search);
+          if (window.__openScreen) p.set('open', window.__openScreen);
+          p.set('v', Date.now());
+          location.replace('/spendings/?' + p);
+        }
+        window.addEventListener('error', function (e) {
+          var src = (e.target && e.target.tagName === 'SCRIPT' && e.target.src) || '';
+          detail = detail || (src ? 'No se encontró ' + src.split('/').pop() : String(e.message || '').slice(0, 300));
+          if (src.indexOf('/_expo/') < 0) return;
+          var last = 0;
+          try {
+            last = Number(sessionStorage.getItem('recarga'));
+            sessionStorage.setItem('recarga', Date.now());
+          } catch (_) {
+            last = Date.now();
+          }
+          if (Date.now() - last > 60000) reload();
+          else if (document.readyState === 'complete') help();
+          else window.addEventListener('load', help);
+        }, true);
+        setTimeout(help, 20000);
+      })();
+      // Aviso o acceso directo: ?open=/pantalla. Se guarda y se limpia la dirección antes de que arranque la app
+      window.__openScreen = new URLSearchParams(location.search).get('open');
+      if (window.__openScreen) history.replaceState(null, '', location.pathname);
+      // Chrome avisa muy temprano que la app se puede instalar: se guarda para el botón "Instalar"
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__installPrompt = e;
+        window.dispatchEvent(new Event('installable'));
+      });
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/spendings/sw.js', { scope: '/spendings/' }).catch(function () {});
+      }
+    </script>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <meta name="theme-color" content="#6C5CE7">
+<link rel="icon" href="/spendings/favicon.ico"/></head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <!-- Se ve al instante, mientras se descarga la app; React lo reemplaza al arrancar. -->
+    <div id="root">
+      <div id="arranque" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: #6c5ce7; color: #fff; font: 600 16px system-ui, sans-serif">
+        <img alt="" width="96" height="96" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='24' fill='%23ffffff33'/%3E%3Ctext x='48' y='64' font-size='46' font-weight='700' font-family='sans-serif' text-anchor='middle' fill='%23fff'%3E$$%3C/text%3E%3C/svg%3E" />
+        Abriendo spendings$$…
+      </div>
+    </div>
+  <script src="/spendings/_expo/static/js/web/__expo-metro-runtime-8c088df87a31e4e6accd81c554ec290d.js" defer></script><script src="/spendings/_expo/static/js/web/__common-e8344f723fb04b768859a64f8d1d527c.js" defer></script><script src="/spendings/_expo/static/js/web/entry-5c5a6aa75347cd8f43c589fc3e356d56.js" defer></script>
+</body>
+</html>
